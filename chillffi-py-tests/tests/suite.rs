@@ -22,6 +22,7 @@
 // собирается вложенным `cargo build --lib --package chillffi-py` в общий `target-dir`.
 // =================================================================================================
 
+use serde_json::Value;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -173,15 +174,15 @@ fn ensureVenv() -> Result<PathBuf, String>
 
   if python.exists()
   {
-    println!("  venv уже есть: {}", venv.display());
+    println!("  venv already exists: {}", venv.display());
     return Ok(python);
   }
 
-  println!("  создаю venv {}", venv.display());
+  println!("  creating venv {}", venv.display());
 
   // Интерпретатор для создания `venv`: можно указать свой.
   let base: String =
-    env::var("СhillffiPython")
+    env::var("ChillffiPython")
       .or_else(|_| env::var("PYTHON"))
       .unwrap_or_else(|_| "python3".to_string());
 
@@ -191,7 +192,7 @@ fn ensureVenv() -> Result<PathBuf, String>
   if !matches!(status, Ok(status) if status.success()) || !python.exists()
   {
     return Err(format!(
-      "не удалось создать venv через '{base} -m venv {}' — укажи интерпретатор через СhillffiPython",
+      "failed to create venv via '{base} -m venv {}' - set the interpreter via ChillffiPython",
       venv.display()
     ));
   }
@@ -219,7 +220,7 @@ fn buildModule() -> Result<PathBuf, String>
   let cargo: String = env::var("CARGO").unwrap_or_else(|_| "cargo".into());
 
   println!(
-    "  собираю модуль (cargo build --lib -p {MainPackage}, профиль {})",
+    "  building module (cargo build --lib -p {MainPackage}, profile {})",
     if release { "release" } else { "test" }
   );
 
@@ -244,22 +245,22 @@ fn buildModule() -> Result<PathBuf, String>
   let output: std::io::Result<std::process::Output> = command.output();
 
   let Ok(output) = output else {
-    return Err(format!("не удалось запустить вложенную сборку ({cargo} build --lib)"));
+    return Err(format!("failed to start nested build ({cargo} build --lib)"));
   };
 
   let stdout: String = String::from_utf8_lossy(&output.stdout).into_owned();
   let stderr: String = String::from_utf8_lossy(&output.stderr).trim().to_string();
 
   if !output.status.success() {
-    return Err(format!("не удалось собрать модуль ({cargo} build --lib): {stderr}"));
+    return Err(format!("failed to build module ({cargo} build --lib): {stderr}"));
   }
 
   // Путь к артефакту cargo сообщает сам — гадать про раскладку `target-dir` не надо.
   let module: PathBuf = artifactFromCargoJson(&stdout)
-    .ok_or_else(|| "не удалось найти cdylib в выводе вложенной сборки".to_string())?;
+    .ok_or_else(|| "cdylib not found in nested build output".to_string())?;
 
   if !module.exists() {
-    return Err(format!("модуль не найден после сборки: {}", module.display()));
+    return Err(format!("module not found after build: {}", module.display()));
   }
 
   Ok(module)
@@ -268,40 +269,64 @@ fn buildModule() -> Result<PathBuf, String>
 /// Достаёт путь к `cdylib` из JSON-вывода cargo (`--message-format=json`).
 ///
 /// Cargo печатает по одному JSON-объекту на артефакт; нам нужен тот, где
-/// `package` — `chillffi-py`, а `crate-type` — `cdylib`. Разбираем без serde: ищем
-/// строковые литералы, оканчивающиеся на `.so`/`.dll`/`.dylib`.
+/// пакет — `chillffi-py`, а `crate_types` содержит `cdylib`. Разбираем JSON как JSON
+/// (`serde_json`), а не строковым поиском: без пробелов/разделителей он ломался
+/// на Windows и на новом cargo (`crate_types` с пробелами, `manifest_path` с `\`).
 ///
-/// Ориентируемся на manifest_path пакета: у path-зависимости package_id выглядит
-/// как `path+file:///...#<version>` — без имени пакета.
+/// Пакет опознаём по `manifest_path` (тот же признак, что и раньше, но честным
+/// сравнением путей — разделители и пробелы больше не важны). Имя артефакта —
+/// из `filenames` с расширением `.so`/`.dll`/`.dylib` (`.lib`/`.d` пропускаем).
 fn artifactFromCargoJson(json: &str) -> Option<PathBuf>
 {
-  let manifest: String = format!("/{MainPackage}/Cargo.toml");
+  let manifest: PathBuf = workspaceDir().join(MainPackage).join("Cargo.toml");
 
   for line in json.lines()
   {
-    if !line.contains("\"reason\":\"compiler-artifact\"") { continue; }
-    if !line.contains("\"crate_types\":[\"cdylib\"]") { continue; }
-    if !line.contains(&manifest) { continue; }
+    let Ok(message) = serde_json::from_str::<Value>(line) else { continue; };
 
-    let mut rest: &str = line;
+    if message.get("reason").and_then(Value::as_str) != Some("compiler-artifact") { continue; }
+    if !isCdylib(&message) { continue; }
 
-    while let Some(start) = rest.find('"')
+    let Some(manifestPath) = message.get("manifest_path").and_then(Value::as_str) else { continue; };
+    if !samePath(Path::new(manifestPath), &manifest) { continue; }
+
+    let Some(filenames) = message.get("filenames").and_then(Value::as_array) else { continue; };
+
+    for filename in filenames
     {
-      let after: &str = &rest[start + 1..];
-      let Some(end) = after.find('"') else { break; };
-      let value: &str = &after[..end];
-      rest = &after[end + 1..];
+      let Some(filename) = filename.as_str() else { continue; };
+      let extension: Option<&str> = Path::new(filename).extension().and_then(|extension| extension.to_str());
 
-      if value.ends_with(".so") ||
-         value.ends_with(".dll") ||
-         value.ends_with(".dylib")
+      if matches!(extension, Some("so") | Some("dll") | Some("dylib"))
       {
-        return Some(PathBuf::from(value));
+        return Some(PathBuf::from(filename));
       }
     }
   }
 
   None
+}
+
+/// Есть ли в сообщении `crate_types` тип `cdylib` (в самом сообщении или в `target`).
+fn isCdylib(message: &Value) -> bool
+{
+  let types: Option<&Value> =
+    message.get("crate_types").or_else(|| message.get("target").and_then(|target| target.get("crate_types")));
+
+  types
+    .and_then(Value::as_array)
+    .is_some_and(|types| types.iter().any(|kind| kind.as_str() == Some("cdylib")))
+}
+
+/// Один и тот же путь? Сравниваем после canonicalize, если он возможен:
+/// разделители (`/` и `\`) Path учитывает сам, регистр буквы диска на Windows — нет.
+fn samePath(left: &Path, right: &Path) -> bool
+{
+  match (left.canonicalize(), right.canonicalize())
+  {
+    (Ok(left), Ok(right)) => left == right,
+    _ => left == right,
+  }
 }
 
 /// Имя файла модуля в `site-packages`: `chillffi.so` / `chillffi.pyd`.
@@ -321,11 +346,11 @@ fn installModule(venvPython: &Path, module: &Path) -> Result<(), String>
     Command::new(venvPython).args(["-c", "import sysconfig; print(sysconfig.get_paths()['purelib'])"]).output();
 
   let Ok(output) = output else {
-    return Err(format!("не удалось получить site-packages из {}", venvPython.display()));
+    return Err(format!("failed to get site-packages from {}", venvPython.display()));
   };
 
   if !output.status.success() {
-    return Err(format!("не удалось получить site-packages из {}", venvPython.display()));
+    return Err(format!("failed to get site-packages from {}", venvPython.display()));
   }
 
   let purelib: PathBuf = PathBuf::from(String::from_utf8_lossy(&output.stdout).trim().to_string());
@@ -334,10 +359,10 @@ fn installModule(venvPython: &Path, module: &Path) -> Result<(), String>
   if let Some(parent) = target.parent() { let _ = fs::create_dir_all(parent); }
 
   if fs::copy(module, &target).is_err() {
-    return Err(format!("не удалось скопировать модуль в {}", target.display()));
+    return Err(format!("failed to copy module to {}", target.display()));
   }
 
-  println!("  модуль установлен: {}", target.display());
+  println!("  module installed: {}", target.display());
   Ok(())
 }
 
@@ -411,7 +436,7 @@ fn compileDir(dir: &Path) -> Result<(), String>
     let compiled: bool = compileUnix(&path, &output);
 
     if !compiled {
-      return Err(format!("не удалось скомпилировать {}", path.display()));
+      return Err(format!("failed to compile {}", path.display()));
     }
   }
 
@@ -497,30 +522,27 @@ fn isFresh(source: &Path, output: &Path) -> bool
 
 /// Запускает питон-скрипт теста интерпретатором из `venv`.
 ///
-/// Вывод собирается и печатается только при падении (как в libtest);
-/// ненулевой код возврата скрипта — ошибка теста.
+/// Вывод во время работы, на случай зависания.
 fn runScript(script: &Path) -> Result<(), String>
 {
   let python: PathBuf = venvPython(&venvDir());
 
-  let output: std::io::Result<std::process::Output> =
-    Command::new(&python).arg(script).current_dir(workspaceDir()).output();
+  let status: std::io::Result<ExitStatus> = Command::new(&python)
+    .arg("-u")
+    .arg(script)
+    .current_dir(workspaceDir())
+    .status();
 
-  let Ok(output) = output else {
-    return Err(format!("не удалось запустить {} ({})", script.display(), python.display()));
-  };
-
-  if !output.status.success()
+  match status
   {
-    return Err(format!(
-      "{}\n--- stdout ---\n{}\n--- stderr ---\n{}",
-      output.status,
-      String::from_utf8_lossy(&output.stdout).trim_end(),
-      String::from_utf8_lossy(&output.stderr).trim_end()
-    ));
+    Ok(status) if status.success() => Ok(()),
+    Ok(status) => Err(format!("{}: {status}", script.display())),
+    Err(error) => Err(format!(
+      "failed to run {} ({}): {error}",
+      script.display(),
+      python.display()
+    )),
   }
-
-  Ok(())
 }
 
 // =================================================================================================
