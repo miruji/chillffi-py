@@ -1,5 +1,5 @@
 """
-errno — зеркало chillffi/examples/errno/main.rs.
+`errno` — зеркало chillffi/examples/errno/main.rs.
 
 Захват errno: на уровне вызова, скоупа и глобально (`chillffi.setGlobalReadErrno`).
 Приоритет: вызов > скоуп > глобальный.
@@ -8,10 +8,6 @@ errno — зеркало chillffi/examples/errno/main.rs.
 флагом `.errno()`, что и errno CRT, и читается через `Scope::lastOsError`.
 Отдельного метода билдера нет: один флаг управляет обоими каналами. На Unix
 `lastOsError()` всегда None.
-
-C-помощник собирает `run.rs` (запуск примера) -> `examples/errno/liberrno.so`
-
-Запуск: python3 examples/errno/main.py
 """
 # ======================================================================================================================
 
@@ -21,14 +17,14 @@ import sys
 TestDir: str = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(TestDir, "platform"))
 
-import chillffi  # noqa: E402
-from platformData import platformExt  # noqa: E402
+import chillffi # noqa: E402
+from platformData import platformExt # noqa: E402
 
 ErrnoDir: str = os.path.join(TestDir, "errno")
 
 # ======================================================================================================================
-# `.errno()` на одном вызове -> errno CRT через `scope.lastErrno()`.
 
+# `.errno()` на одном вызове -> errno CRT через `scope.lastErrno()`.
 def callErrno() -> None:
   with chillffi.Scope() as scope:
     scope.addSearchPath(ErrnoDir)
@@ -36,7 +32,7 @@ def callErrno() -> None:
 
     result: int = (
       liberrno.failWithErrno
-      .arg(2)  # ENOENT
+      .arg(2) # ENOENT
       .errno()
       .result("i32")
     )
@@ -48,11 +44,11 @@ def callErrno() -> None:
   print("ok: call-level errno ->", errno)
 
 # ======================================================================================================================
+
 # Короткой записи `liberrno.failWithErrno(9)` больше нет: тип результата
 # C-функции не выводится из значений аргументов, вызов билдера как функции —
-# ошибка с подсказкой (см. `library.rs`); явный тип + захват errno даёт
-# честные -1 и errno=9.
-
+# ошибка с подсказкой (см. `library.rs`); явный тип + захват `errno` даёт
+# честные `-1` и `errno=9`.
 def callErrnoDirectCall() -> None:
   with chillffi.Scope() as scope:
     scope.addSearchPath(ErrnoDir)
@@ -61,11 +57,11 @@ def callErrnoDirectCall() -> None:
     # Короткая запись отклоняется — подсказка ведёт в цепочку.
     shortError: str | None = None
     try:
-      liberrno.failWithErrno(9)   # EBADF
+      liberrno.failWithErrno(9) # EBADF
     except RuntimeError as error:
       shortError = str(error)
 
-    # Цепочка: явный тип + захват errno — честное -1 и errno=9.
+    # Цепочка: явный тип + захват `errno` — честное `-1` и `errno=9`.
     typedResult: int = (
       liberrno.failWithErrno
       .arg(9)
@@ -81,13 +77,13 @@ def callErrnoDirectCall() -> None:
   print(f"ok: errno chain-only -> errno={typedErrno}, Typed(i32)={typedResult}")
 
 # ======================================================================================================================
+
 # `setReadErrno(true)` на скоупе — каждый вызов в блоке захватывает errno,
 # пока вызов не перебил флаг сам. Rust: `scope.setReadErrno(true)` +
 # `Scope::lastErrno()`. Приоритет политики — как в `chillffi`
 # (`resolveReadErrno`): per-call (`.errno()`/`.noErrno()`) > скоуп
 # (`setReadErrno`) > глобальный дефолт (`chillffi.setGlobalReadErrno`,
 # изначально `false`).
-
 def scopeErrno() -> None:
   with chillffi.Scope() as scope:
     scope.addSearchPath(ErrnoDir)
@@ -104,7 +100,7 @@ def scopeErrno() -> None:
     scopeErrnoValue: int | None = scope.lastErrno()
 
     # Per-call `.noErrno()` перебивает скоуп: последний вызов не захватывал errno,
-    # поэтому `lastErrno()` сбрасывается в None (семантика ядра: errno последнего вызова).
+    # поэтому `lastErrno()` сбрасывается в None (семантика ядра: `errno` последнего вызова).
     resultNoErrno: int = (
       liberrno.failWithErrno
       .arg(9)  # EBADF
@@ -121,15 +117,15 @@ def scopeErrno() -> None:
         f".noErrno() overrode scope -> lastErrno()={afterNoErrno} (last call did not capture)")
 
 # ======================================================================================================================
+
 # Глобальный `setGlobalReadErrno(true)` — нижний уровень политики.
 # Rust: `chillffi::errnoPolicy::setGlobalReadErrno(true)`;
 # `chillffi.setGlobalReadErrno(enabled)` — глобальный дефолт, настройка
 # процесса (как в ядре). Голый вызов — без `.errno()`/`.noErrno()` и скоупа
 # без `setReadErrno` — наследует его; оба верхних уровня перебивают
 # глобальный в обе стороны.
-
 def globalErrno() -> None:
-  # Дефолт выключен: вызов без переопределений errno не захватывает.
+  # Дефолт выключен: вызов без переопределений `errno` не захватывает.
   with chillffi.Scope() as scope:
     scope.addSearchPath(ErrnoDir)
     liberrno: chillffi.Library = scope.load(platformExt("liberrno"))
@@ -153,10 +149,10 @@ def globalErrno() -> None:
     scope.addSearchPath(ErrnoDir)
     liberrno: chillffi.Library = scope.load(platformExt("liberrno"))
 
-    # Голый вызов (без .errno() и без скоупа) — наследует глобальный дефолт.
+    # Голый вызов (без `.errno()` и без скоупа) — наследует глобальный дефолт.
     globalResult: int = (
       liberrno.failWithErrno
-      .arg(9)  # EBADF
+      .arg(9) # EBADF
       .result("i32")
     )
     errnoGlobal: int | None = scope.lastErrno()
@@ -164,7 +160,7 @@ def globalErrno() -> None:
     # Per-call `.noErrno()` перебивает глобальный: последний вызов не захватывал.
     noErrnoResult: int = (
       liberrno.failWithErrno
-      .arg(2)  # ENOENT
+      .arg(2) # ENOENT
       .noErrno()
       .result("i32")
     )
@@ -174,7 +170,7 @@ def globalErrno() -> None:
     scope.setReadErrno(False)
     scopeFalseResult: int = (
       liberrno.failWithErrno
-      .arg(2)  # ENOENT
+      .arg(2) # ENOENT
       .result("i32")
     )
     errnoAfterScopeFalse: int | None = scope.lastErrno()
@@ -182,7 +178,7 @@ def globalErrno() -> None:
     scope.setReadErrno(True)
     scopeTrueResult: int = (
       liberrno.failWithErrno
-      .arg(9)  # EBADF
+      .arg(9) # EBADF
       .result("i32")
     )
     errnoAfterScopeTrue: int | None = scope.lastErrno()
@@ -210,7 +206,7 @@ def globalErrno() -> None:
 
     afterResult: int = (
       liberrno.failWithErrno
-      .arg(2)  # ENOENT
+      .arg(2) # ENOENT
       .result("i32")
     )
     errnoAfter: int | None = scope.lastErrno()
@@ -221,14 +217,12 @@ def globalErrno() -> None:
   print("ok: global default restored -> lastErrno() =", errnoAfter)
 
 # ======================================================================================================================
-# Windows: тот же `.errno()` захватывает `GetLastError` -> `Scope::lastOsError`.
 
 # Windows: тот же `.errno()` захватывает `GetLastError` -> `Scope::lastOsError`.
 # Rust: `Scope::lastOsError()` (канал `GetLastError`, только Windows).
 # Не поддерживается: `Scope.lastOsError()` в Python API нет (есть только
 # `lastErrno()` — канал CRT). Нужен проброс `Scope::lastOsError` из
 # `chillffi/src/ffi/scope.rs:394`.
-
 def callOsError() -> None:
   print("SKIP: Scope.lastOsError() is not exposed in the Python API - needs forwarding from chillffi/src/ffi/scope.rs")
 

@@ -1,31 +1,29 @@
 """
-chillffi-py callback — зеркало chillffi/examples/callback/main.rs.
+`callback` — зеркало chillffi/examples/callback/main.rs.
 
 `callback!` в Rust переправляет closure в клон бит-копией состояния. Питоновское
 тело бит-копией переправить нельзя (`PyObject` живёт в куче хоста), поэтому оно
 едет маршаленным кодом + pickled-окружением и исполняется тем же
 интерпретатором, что поднял зиготу: клон — это `python -I -c
 "...ctypes.CDLL(этот .so).chillffiRunZygote(...)"`, ctypes отпустил GIL на
-время `chillffiRunZygote`, и трэмполин возвращает его PyGILState_Ensure-ом.
+время `chillffiRunZygote`, и трэмполин возвращает его `PyGILState_Ensure`-ом.
 
 Всё остальное — механика `chillffi`: `scope.callback(...)` строит Sendable
 со статическим декодером этого `.so` (у хоста и клона один файл —
 `moduleBase() + offset` из callback/addressing.rs), клон декодирует его при
-RegisterCallback и оборачивает в libffi-closure. C-код (qsort) зовёт
-code pointer, тело исполняется в клоне — там же, где данные, поэтому
-указатели в аргументах валидны и разыменовываются честно (ctypes).
+`RegisterCallback` и оборачивает в `libffi-closure`. C-код (qsort) зовёт
+code `pointer`, тело исполняется в клоне — там же, где данные, поэтому
+указатели в аргументах валидны и разыменовываются честно (`ctypes`).
 
-Семантика захватов — питоновский аналог «captures строго Copy»:
+Семантика захватов — питоновский аналог `captures строго Copy`:
   * default-args (pickle) и picklable глобальные имена уровня модуля
-    (снимок co_names ∩ __globals__ при регистрации);
+    (снимок `co_names` ∩ `__globals__` при регистрации);
   * free-переменные (замыкания с ячейками) — не поддержаны;
   * снимок фиксируется при регистрации: изменение глобала на хосте после
     регистрации тело не видит (Copy-семантика, как у бит-копии в Rust);
   * тело не должно звать `chillffi` — оно выполняется внутри C-вызова;
-  * исключение Python → traceback в stderr клона → RuntimeError на хосте
-    (зеркально панике closure, CallbackPanicked).
-
-Запуск: python3 examples/callback/main.py  (рядом с собранным chillffi.so)
+  * исключение Python → `traceback` в `stderr` клона → `RuntimeError` на хосте
+    (зеркально панике `closure`, `CallbackPanicked`).
 """
 # ======================================================================================================================
 
@@ -36,18 +34,18 @@ import sys
 TestDir: str = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(TestDir, "platform"))
 
-import chillffi  # noqa: E402
-from platformData import LibcPath  # noqa: E402
+import chillffi # noqa: E402
+from platformData import LibcPath # noqa: E402
 
 Data: bytes = struct.pack("5i", 3, 1, 4, 1, 5)
 
 # ======================================================================================================================
-# Компаратор без захватов — зеркало `noCaptures()` из `chillffi`.
 
+# Компаратор без захватов — зеркало `noCaptures()` из `chillffi`.
 def noCaptures() -> None:
   with chillffi.Scope() as scope:
     libc: chillffi.Library = scope.load(LibcPath)
-    buf: chillffi.Memory = scope.alloc(20)         # AllocatedMemory: данные в клоне
+    buf: chillffi.Memory = scope.alloc(20) # AllocatedMemory: данные в клоне
 
     buf.write(Data)
 
@@ -68,8 +66,8 @@ def noCaptures() -> None:
 
 # ======================================================================================================================
 
-Bias: int = 3           # сдвигает каждое значение перед сравнением
-Descending: bool = True # переворачивает порядок
+Bias: int = 3 # Сдвигает каждое значение перед сравнением
+Descending: bool = True # Переворачивает порядок
 
 def flip() -> None:
   global Descending
@@ -78,7 +76,6 @@ def flip() -> None:
 # Захваты глобальных имён — зеркало `multipleCapturedVariables()`
 # из `chillffi` (там `closure` захватывает `i32` и `bool`; здесь —
 # `picklable` глобальные имена).
-
 def multipleCapturedVariables() -> None:
   global Descending
   with chillffi.Scope() as scope:
@@ -126,8 +123,7 @@ def multipleCapturedVariables() -> None:
 # ======================================================================================================================
 
 # Исключение в теле не роняет клон: traceback в stderr клона, `RuntimeError`
-# на хосте, следующий вызов работает (как после паники closure в Rust).
-
+# на хосте, следующий вызов работает (как после паники `closure` в Rust).
 def errors() -> None:
   with chillffi.Scope() as scope:
     libc: chillffi.Library = scope.load(LibcPath)
