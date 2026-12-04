@@ -1,5 +1,5 @@
 """
-`callback` — зеркало chillffi/examples/callback/main.rs.
+`callback` — зеркало `chillffi/examples/callback/main.rs`.
 
 `callback!` в Rust переправляет closure в клон бит-копией состояния. Питоновское
 тело бит-копией переправить нельзя (`PyObject` живёт в куче хоста), поэтому оно
@@ -45,7 +45,7 @@ Data: bytes = struct.pack("5i", 3, 1, 4, 1, 5)
 def noCaptures() -> None:
   with chillffi.Scope() as scope:
     libc: chillffi.Library = scope.load(LibcPath)
-    buf: chillffi.Memory = scope.alloc(20) # AllocatedMemory: данные в клоне
+    buf: chillffi.Memory = scope.alloc(20) # `AllocatedMemory`: данные в клоне.
 
     buf.write(Data)
 
@@ -66,8 +66,8 @@ def noCaptures() -> None:
 
 # ======================================================================================================================
 
-Bias: int = 3 # Сдвигает каждое значение перед сравнением
-Descending: bool = True # Переворачивает порядок
+Bias: int = 3 # Сдвигает каждое значение перед сравнением.
+Descending: bool = True # Переворачивает порядок.
 
 def flip() -> None:
   global Descending

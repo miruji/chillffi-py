@@ -12,10 +12,6 @@ typed — явные типы аргументов и результата: зе
 Механика — та же, что в RTS `bridge.rs`: `FfiArgValue` + typed `pushArg` +
 `callWithResult`, только источник явности другой — класс значения в Python
 вместо `TokenType` в RTS.
-
-C-помощник собирает `tests/suite.rs` -> `tests/typed/libtyped.so`
-
-Запуск: cargo test
 """
 # ======================================================================================================================
 
@@ -24,7 +20,6 @@ import os
 import sys
 
 TypedDir: str = os.path.dirname(os.path.abspath(__file__))
-# `platformData` общий с примерами и лежит в крейте примеров — копии здесь нет.
 sys.path.insert(0, os.path.join(TypedDir, "..", "..", "..", "chillffi-py-examples", "examples", "platform"))
 
 import chillffi # noqa: E402
@@ -33,6 +28,7 @@ from platformData import platformExt # noqa: E402
 # ======================================================================================================================
 
 # Ширина аргумента: голый `int` уходит `i64`, а C ждёт `int32` — `chillffi.I32` объявляет ширину.
+#
 # `neg32`: `int32`-аргумент и `int32`-результат; `roll8`: `uint8`.
 def typedWidths() -> None:
   with chillffi.Scope() as scope:
@@ -122,7 +118,9 @@ def typedStrings() -> None:
 # ======================================================================================================================
 
 # `Pointer`: адреса действуют в пространстве клона; `NULL` — легальный указатель.
+#
 # `fill`: запись в память клона по адресу (`Memory` или адрес от C); `isNull`: `NULL`.
+#
 def typedPointers() -> None:
   with chillffi.Scope() as scope:
     scope.addSearchPath(TypedDir)
@@ -149,8 +147,18 @@ def typedPointers() -> None:
 
 # ======================================================================================================================
 
-# ctypes-интероп: инстансы как аргументы (тип из `_type_`), классы в `.result()`.
-# `c_int32` -> `i32`, `c_float` -> `f32`, `c_bool` -> `Bool`, `c_char_p` -> `CString`, `NULL` -> `Pointer(0)`.
+# `ctypes`-интероп: инстансы как аргументы (тип из `_type_`), классы в `.result()`.
+#
+# - `c_int32` -> `i32`;
+#
+# - `c_float` -> `f32`;
+#
+# - `c_bool` -> `Bool`;
+#
+# - `c_char_p` -> `CString`;
+#
+# - `NULL` -> `Pointer(0)`.
+#
 def ctypesInterop() -> None:
   with chillffi.Scope() as scope:
     scope.addSearchPath(TypedDir)
@@ -184,6 +192,7 @@ def ctypesInterop() -> None:
 # ======================================================================================================================
 
 # Границы: свои типы проверяют диапазон; ctypes-адреса хоста отклоняются.
+#
 # `I8(300)` — ошибка диапазона; `c_void_p`(адрес хоста) — ошибка изоляции.
 def boundaries() -> None:
   with chillffi.Scope() as scope:
@@ -226,6 +235,7 @@ def boundaries() -> None:
 # ======================================================================================================================
 
 # Опечатки в типе и загрузка модуля.
+#
 # Типы есть, `repr`-ы осмысленные, `.result()` ловит незнакомые токены.
 def moduleSurface() -> None:
   assert chillffi.I32(-7).value == -7 and int(chillffi.U8(255)) == 255

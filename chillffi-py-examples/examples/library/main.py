@@ -1,7 +1,7 @@
 """
-`library` — зеркало chillffi/examples/library/main.rs.
+`library` — зеркало `chillffi/examples/library/main.rs.`
 
-`Library`: load, path, unload и ошибки загрузки/поиска символа.
+`Library`: `load`, `path`, `unload` и ошибки загрузки/поиска символа.
 """
 # ======================================================================================================================
 
@@ -30,7 +30,9 @@ def loadCallAndPath() -> None:
 # ======================================================================================================================
 
 # Явный `unload` — проброс `Library::unload`: хэндл забирается, дальше им пользоваться нельзя.
+#
 # Rust: `libm.unload()` забирает `self` — дальше `libm` это ошибка компиляции.
+#
 # В Python компилятора нет, то же самое — `RuntimeError` на любом обращении.
 def explicitUnload() -> None:
   def assertUnloaded(what, action) -> None:
