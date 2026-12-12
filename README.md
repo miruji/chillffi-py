@@ -1,4 +1,4 @@
-<h1><img src="logo.svg" alt="chillffi logo" width="80" align="left">chillffi-py<br><sup><sub>A Framework for Simple, Isolated, Dynamic FFI in Python</sub></sup></h1>
+<h1><img src="logo.svg" alt="chillffi logo" width="200" align="left">chillffi-py<br><sup><sub>A Framework for Simple, Isolated, Dynamic FFI in Python</sub></sup></h1>
 
 [![PyPI](https://img.shields.io/pypi/v/chillffi.svg?include_prereleases)](https://pypi.org/project/chillffi/)
 [![Python](https://img.shields.io/badge/Python-%3C3.15%2C_%3E%3D3.10-blue.svg?logo=python&logoColor=white)](https://pypi.org/project/chillffi/)
