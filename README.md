@@ -9,6 +9,8 @@ A Framework for Simple, Isolated, Dynamic FFI in Python
 <!-- todo [![Contributing](https://img.shields.io/badge/Contributing-Guidelines-blueviolet.svg)](https://github.com/rts-lang/chillffi-py/blob/main/CONTRIBUTING.md) -->
 <!-- todo [![Security](https://img.shields.io/badge/Security-Policy-slategray.svg)](https://github.com/rts-lang/chillffi-py/blob/main/SECURITY.md) -->
 
+---
+
 `chillffi` allows dynamically loading **C ABI-compatible libraries**
 and calling their functions at runtime, **isolating each FFI call in a separate process**.
 If third-party native code crashes or corrupts memory,
