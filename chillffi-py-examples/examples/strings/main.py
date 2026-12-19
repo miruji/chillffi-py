@@ -55,7 +55,7 @@ def cString() -> None:
 # `Vec<u8>`/`&[u8]` → сырой указатель.
 #
 # Rust: `libc.call("atoi").arg(b"12345\\0").result()` — `Vec<u8>` это один
-# C-аргумент (указатель на байты), без авто-NUL и без длины.
+# C-аргумент (указатель на байты), без авто-`NUL` и без длины.
 #
 # В Python `bytes` → `RawString` — ровно тот же смысл.
 def rawString() -> None:

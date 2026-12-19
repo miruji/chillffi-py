@@ -2,20 +2,20 @@
 `callPointer` — зеркало `chillffi/examples/callPointer/main.rs`.
 
 `scope.pointer(адрес)` — старт цепочки по известному адресу, без `dlopen`:
-адрес вернулся из предыдущего вызова C (signal() отдаёт прежний handler)
+адрес вернулся из предыдущего вызова C (`signal()` отдаёт прежний handler)
 или прочитан из памяти (таблица диспетчеризации). Адрес живёт в пространстве
-`Zygote clone` — из питона напрямую его не позвать (ctypes даёт адреса хоста, они
+`Zygote clone` — из питона напрямую его не позвать (`ctypes` даёт адреса хоста, они
 в `Zygote clone` невалидны), только через FFI в `Zygote clone`.
 
 Возвращает тот же `CallBuilder`, что и `lib.имя`; тип результата объявляет
 финализатор. Rust-соответствия (дальше — обычная цепочка; в Rust у
-callPointer билдера нет — errno там отдельный метод, здесь всё сводится на
+`callPointer` билдера нет — `errno` там отдельный метод, здесь всё сводится на
 одну цепочку):
 
-  scope.pointer(addr).arg(...).result()         ~ Scope::callvPointer (void)
-  scope.pointer(addr).arg(...).result("i32")    ~ Scope::callPointer::<i32>
-  scope.pointer(addr).arg(...).errno().result() ~ Scope::callPointerErrno
-    (errno читается scope.lastErrno())
+  scope.pointer(addr).arg(...).result()         ~ `Scope::callvPointer` (`void`)
+  scope.pointer(addr).arg(...).result("i32")    ~ `Scope::callPointer::<i32>`
+  scope.pointer(addr).arg(...).errno().result() ~ `Scope::callPointerErrno`
+    (`errno` читается `scope.lastErrno()`)
 """
 # ======================================================================================================================
 
@@ -80,7 +80,7 @@ def roundtripHandler(signum: int) -> None:
   ctypes.c_int.from_address(HandlerAddress).value = signum
 
 # Адрес, который вернул `signal()`, — настоящий code `pointer` колбэка: запись
-# через него видна в буфере `Zygote clone`; захват errno (`.errno().result()`)
+# через него видна в буфере `Zygote clone`; захват `errno` (`.errno().result()`)
 # не ломает обычный вызов.
 def callPointerAndCallvPointerRoundtrip() -> None:
   global HandlerAddress
@@ -101,7 +101,7 @@ def callPointerAndCallvPointerRoundtrip() -> None:
     first: int = int.from_bytes(mem.read(), sys.byteorder)
     assert first == 11, f"first read != 11 ({first})"
 
-    # errno-вариант (`callPointerErrno`): буфер получил `22`.
+    # `errno`-вариант (`callPointerErrno`): буфер получил `22`.
     scope.pointer(old).arg(chillffi.I32(22)).errno().result()
     errno: int | None = scope.lastErrno()
     second: int = int.from_bytes(mem.read(), sys.byteorder)

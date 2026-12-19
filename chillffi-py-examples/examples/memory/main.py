@@ -47,7 +47,7 @@ MemoryDirectory: str = os.path.join(TestDir, "memory")
 def rustOwnedInput() -> None:
   with chillffi.Scope() as scope:
     libc: chillffi.Library = scope.load(LibcPath)
-    # NUL-терминированный параметр `strlen` — явный `chillffi.CString`
+    # `NUL`-терминированный параметр `strlen` — явный `chillffi.CString`
     # (как `c"..."` в Rust; голый `str` был бы `String` = ptr+len, два C-аргумента).
     length: int = libc.strlen.arg(chillffi.CString("hello from rust")).result("usize")
 

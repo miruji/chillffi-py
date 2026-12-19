@@ -1,11 +1,11 @@
 """
 `errno` — зеркало `chillffi/examples/errno/main.rs`.
 
-Захват errno: на уровне вызова, скоупа и глобально (`chillffi.setGlobalReadErrno`).
+Захват `errno`: на уровне вызова, скоупа и глобально (`chillffi.setGlobalReadErrno`).
 Приоритет: `вызов` > `скоуп` > `глобальный`.
 
 На Windows есть второй канал ошибок — `GetLastError()`, он захватывается под тем же
-флагом `.errno()`, что и errno `CRT`, и читается через `scope.lastOsError()`.
+флагом `.errno()`, что и `errno` `CRT`, и читается через `scope.lastOsError()`.
 Отдельного метода билдера нет: один флаг управляет обоими каналами.
 На Unix метода нет.
 """
@@ -24,7 +24,7 @@ ErrnoDir: str = os.path.join(TestDir, "errno")
 
 # ======================================================================================================================
 
-# `.errno()` на одном вызове -> errno `CRT` через `scope.lastErrno()`.
+# `.errno()` на одном вызове -> `errno` `CRT` через `scope.lastErrno()`.
 def callErrno() -> None:
   with chillffi.Scope() as scope:
     scope.addSearchPath(ErrnoDir)
@@ -98,7 +98,7 @@ def scopeErrno() -> None:
 
     scope.setReadErrno(True)
 
-    # Скоуп-уровень: errno захватывается без `.errno()` в цепочке.
+    # Скоуп-уровень: `errno` захватывается без `.errno()` в цепочке.
     result: int = (
       liberrno.failWithErrno
       .arg(2)  # ENOENT
@@ -151,7 +151,7 @@ def globalErrno() -> None:
     f"default off - errno must not be captured: {errnoBefore}"
   print("ok: global default off -> lastErrno() =", errnoBefore)
 
-  # Глобальный дефолт включён: тот же голый вызов захватывает errno.
+  # Глобальный дефолт включён: тот же голый вызов захватывает `errno`.
   chillffi.setGlobalReadErrno(True)
 
   with chillffi.Scope() as scope:

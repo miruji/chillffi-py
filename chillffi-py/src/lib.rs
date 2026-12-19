@@ -12,8 +12,8 @@
 //   `structs.rs`  — `Structure` и `StructValue`: движок структур (зеркало
 //                 `chillffi/src/ffi/types`);
 //   `error.rs`    — `FFIError` → `PyErr`;
-//   `errnoPolicy.rs` — глобальный уровень errno-политики (`setGlobalReadErrno`);
-//   `pytypes.rs`  — питоновские типы FFI (зеркало `Type` из `chillffi`) + интероп ctypes;
+//   `errnoPolicy.rs` — глобальный уровень `errno`-политики (`setGlobalReadErrno`);
+//   `pytypes.rs`  — питоновские типы FFI (зеркало `Type` из `chillffi`) + интероп `ctypes`;
 //   `pathResolver.rs` — глобальный резолвер путей (`addGlobalSearchPath`);
 
 // =================================================================================================
@@ -75,7 +75,7 @@ fn chillffiPy(py: Python<'_>, module: &Bound<'_, PyModule>) -> PyResult<()>
     ));
   }
 
-  // `Main zygote` = этот же интерпретатор в изолированном режиме: он dlopen-ит
+  // `Main zygote` = этот же интерпретатор в изолированном режиме: он `dlopen`-ит
   // этот же `.so` и входит в цикл `Main zygote`. Один и тот же `.so` у хоста и
   // у `Main zygote` — обязателен для колбэков (`moduleBase()` + `offset`).
   let soFile: Option<String> = module.getattr("__file__").ok().and_then(|v| v.extract().ok());
@@ -113,7 +113,7 @@ fn chillffiPy(py: Python<'_>, module: &Bound<'_, PyModule>) -> PyResult<()>
 
   module.add("__version__", env!("CARGO_PKG_VERSION"))?;
 
-  // Настройки уровня модуля: резолв пути и errno-политика применяются
+  // Настройки уровня модуля: резолв пути и `errno`-политика применяются
   // на самих вызовах (`Scope::load` ядра / `PyCall::finish`).
   module.add_function(wrap_pyfunction!(addGlobalSearchPath, module)?)?;
   module.add_function(wrap_pyfunction!(setGlobalReadErrno, module)?)?;
@@ -132,7 +132,7 @@ fn chillffiPy(py: Python<'_>, module: &Bound<'_, PyModule>) -> PyResult<()>
 
   // todo А зачем уточнение что это зеркало? лишнее оправдание по сути?
   // Типы FFI — зеркало `chillffi::ffi::types::Type` (`pytypes.rs`):
-  // числовые, `Pointer` и строковые; принимают ctypes-значения (`c_int32` и т.д.).
+  // числовые, `Pointer` и строковые; принимают `ctypes`-значения (`c_int32` и т.д.).
   module.add_class::<TypedI8>()?;
   module.add_class::<TypedI16>()?;
   module.add_class::<TypedI32>()?;

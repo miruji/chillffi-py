@@ -4,7 +4,7 @@
 Типизированный доступ к буферу: `readStruct` / `writeStruct` в Rust
 (`#[repr(C)]` + `Pod`), здесь — те же методы на `Memory`, а роль
 `#[repr(C)]`-типа играет подкласс `ctypes.Structure` (`_fields_` — та же
-декларация C-раскладки; раскладку считает ctypes по правилам C ABI,
+декларация C-раскладки; раскладку считает `ctypes` по правилам C ABI,
 `from_buffer_copy` — аналог `pod_read_unaligned`).
 """
 # ======================================================================================================================
@@ -25,7 +25,7 @@ from platformData import ( # noqa: E402
 )
 
 # Разбор `timespec: { time_t tv_sec; long tv_nsec; }` — `#[repr(C)] Clock`
-# в Rust: раскладку декларирует ctypes (`c_long` = `64` бита на `unix LP64`).
+# в Rust: раскладку декларирует `ctypes` (`c_long` = `64` бита на `unix LP64`).
 #
 # `_fields_` фиксируется при определении класса — формы задаются условно,
 # как два `#[cfg(unix)]`/`#[cfg(windows)]`-варианта `struct Clock` в Rust.

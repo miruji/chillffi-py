@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 /// Блок памяти в куче `Zygote clone` — проброс `AllocatedMemory` + `Scope::readMemory` / `Scope::writeMemory`.
 /// 
-/// Данные живут в `Zygote clone`: C видит их по адресу `asPointer()`, хост читает/пишет через IPC.
+/// Данные живут в `Zygote clone`: C видит их по адресу `asPointer()`, хост читает/пишет через `IPC`.
 /// 
 /// Освобождение — `Scope::free` при сборке объекта или закрытии скоупа.
 ///

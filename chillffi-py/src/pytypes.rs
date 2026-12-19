@@ -242,7 +242,7 @@ impl TypedPointer
 /// Явный тип — как литерал `c"..."` в Rust: `NUL`-терминированные параметры
 /// (`strlen`, `strcmp`, `printf`-fmt).
 /// 
-/// Голый `str` уходит в `String` (`ptr`+`len`); сюда же идёт ctypes `c_char_p`.
+/// Голый `str` уходит в `String` (`ptr`+`len`); сюда же идёт `ctypes` `c_char_p`.
 /// 
 /// Принимает и `bytes` для не-UTF8 C-строк.
 #[pyclass(name = "CString")]
@@ -426,12 +426,12 @@ pub(crate) fn scalarShapeOf(py: Python<'_>, object: &Bound<'_, PyAny>) -> Option
 /// `ctypes`-инстанс → `FfiArgValue`; `None` — `это не ctypes`, идём в обычные ветки.
 ///
 /// Таблица по `_type_` (коду `ctypes._SimpleCData`):
-///   '?'→Bool, 'b/B/h/H/i/I/l/L/q/Q'→целые нужной ширины ('l/L' — c_long:
-///   64 бита на unix LP64, 32 на Windows), 'f'→F32, 'd'→F64,
-///   'z'→CString (None → NULL-указатель), 'P'→Pointer (только NULL).
+///   '?'→`Bool`, 'b/B/h/H/i/I/l/L/q/Q'→целые нужной ширины ('l/L' — `c_long`:
+///   `64` бита на unix (`LP64`), `32` на Windows), 'f'→`F32`, 'd'→`F64`,
+///   'z'→`CString` (`None` → `NULL`-указатель), 'P'→`Pointer` (только `NULL`).
 ///
 /// Не поддержаны и отклоняются с объяснением: 'c'/'u'/'Z' (в `chillffi` нет
-/// wide-string и одиночного c_char), ненулевые 'P' и `_Pointer` (адрес хоста
+/// wide-string и одиночного `c_char`), ненулевые 'P' и `_Pointer` (адрес хоста
 /// в `Zygote clone` невалиден — изоляция), `byref()` (туда же), `Array`/`Structure`
 /// (упаковка — через `Memory`; структуры по значению — `chillffi.StructValue([...])`).
 pub(crate) fn ctypesArg(object: &Bound<'_, PyAny>) -> PyResult<Option<FfiArgValue>>
@@ -714,7 +714,7 @@ const ExpectTokens: [&str; 20] =
 ];
 
 /// `.result(x)`: x — строковый токен (`"i32"`), класс нашего типа (`chillffi.I32`)
-/// или класс ctypes (`ctypes.c_int32`). Возвращает токен диспетчера `dispatch`.
+/// или класс `ctypes` (`ctypes.c_int32`). Возвращает токен диспетчера `dispatch`.
 ///
 /// Строковые типы результатом не читаются: адрес — `.result(Pointer)`,
 /// байты — из `Memory`. Инстансы наших типов в `.result()` не проходят —
