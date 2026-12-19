@@ -41,17 +41,14 @@ autobenches = false
 
 # ======================================================================================================================
 
-[target.'cfg(windows)'.dev-dependencies]
-
-cc = "1.2"
-# Locates cl.exe/link.exe on Windows (the suite compiles the C helper libraries
-# for the python tests); unused elsewhere.
-
 [dev-dependencies]
 
-serde_json = "1"
-# Parses `--message-format=json` output of the nested `cargo build --lib` to
-# locate the built cdylib artifact (the same channel maturin/neon use).
+chillffi-py-harness = { path = "../chillffi-py-harness" }
+# Shared harness of the examples and python tests: compiles the C helper
+# libraries, prepares the `venv`, builds and installs the module, runs the
+# python scripts (`examples/*/main.py` from here). It brings `serde_json`
+# (parses `--message-format=json` output of the nested `cargo build --lib`)
+# and `cc` (locates `cl.exe`/`link.exe` on Windows) itself.
 
 # ======================================================================================================================
 

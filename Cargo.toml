@@ -2,7 +2,9 @@
 # Workspace chillffi-py.
 #
 #   chillffi-py/         — основной крейт: cdylib (питон-модуль `chillffi`), src/.
-#   chillffi-py-examples/ — примеры (питон-тесты) и их запуск: tests/suite.rs.
+#   chillffi-py-examples/ — примеры и их запуск: examples/run.rs.
+#   chillffi-py-tests/   — питон-тесты и их запуск: tests/suite.rs.
+#   chillffi-py-harness/ — общий механизм ранеров: venv, модуль, C-помощники, запуск скриптов.
 #
 # ПИТОН-ТЕСТЫ ЖИВУТ В КРЕЙТЕ ПРИМЕРОВ, В ТАРГЕТЕ `tests/suite.rs` СО СВОИМ HARNESS
 # (`harness = false`). Каталог `tests/` Cargo компилирует ТОЛЬКО при `cargo test` —
@@ -26,7 +28,11 @@
 
 [workspace]
 
-members = ["chillffi-py", "chillffi-py-examples", "chillffi-py-tests"]
+# `chillffi-py-harness` здесь только в `members`, не в `default-members`:
+# обычные `cargo build` и `cargo test` в корне его сами не собирают —
+# он приезжает как dev-зависимость ранеров (`examples/run.rs` и
+# `tests/suite.rs`), поэтому обычная сборка остаётся чистой.
+members = ["chillffi-py", "chillffi-py-examples", "chillffi-py-tests", "chillffi-py-harness"]
 default-members = ["chillffi-py", "chillffi-py-examples", "chillffi-py-tests"]
 # Оба соберутся, но у примеров нечего собирать;
 # Поэтому они пробросятся для `cargo test` отсюда.
