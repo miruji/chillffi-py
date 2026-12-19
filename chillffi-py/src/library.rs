@@ -85,7 +85,7 @@ impl PyLib
   /// Символ библиотеки — старт цепочки: `lib.sqrt.arg(16.0).result("f64")`.
   /// 
   /// Само обращение к атрибуту символ не резолвит и не запускает: `dlopen`/`dlsym`
-  /// и вызов происходят на финализаторе в клоне, ошибки пути/символа/типа — там же.
+  /// и вызов происходят на финализаторе в `Zygote clone`, ошибки пути/символа/типа — там же.
   /// 
   /// Имя из переменной достаётся штатным `getattr(lib, symbolName)` —
   /// это тот же `__getattr__`. Имена, затенённые методами обвязки (`path`, `unload`),
@@ -145,18 +145,18 @@ pub fn unloadedError(path: &str) -> PyErr
 /// `.result(...)` — единственная точка запуска.
 ///
 /// Старт цепочки: `lib.имя` — символ библиотеки, `scope.pointer(адрес)` —
-/// вызов по адресу из клона. Тип результата финализатор объявляет явно —
+/// вызов по адресу из `Zygote clone`. Тип результата финализатор объявляет явно —
 /// из значений аргументов он не выводится (подробности — на `result` ниже):
 ///
 // todo Я бы тут взял и название и код и так на строки разделил если это разны примеры, а не кашу.
 /// ```python
-/// lib.abs.arg(-5).result("i32")            # токен: как .result::<i32>() в Rust
-/// lib.abs.arg(-5).result(chillffi.I32)     # класс нашего типа — то же
-/// lib.abs.arg(-5).result(ctypes.c_int32)   # класс ctypes — то же
-/// lib.srand.arg(42).result()               # пусто = void: запустить и выбросить
-/// lib.failWithErrno.arg(2).errno().result("i32")   # errno → scope.lastErrno()
+/// lib.abs.arg(-5).result("i32")            # Токен: как `.result::<i32>()` в Rust.
+/// lib.abs.arg(-5).result(chillffi.I32)     # Класс нашего типа — то же.
+/// lib.abs.arg(-5).result(ctypes.c_int32)   # Класс ctypes — то же.
+/// lib.srand.arg(42).result()               # Пусто = `void`: запустить и выбросить.
+/// lib.failWithErrno.arg(2).errno().result("i32")   # `errno` → `scope.lastErrno()`.
 /// libc.printf.arg(fmt).variadic().arg(42).result("i32")  # varargs
-/// scope.pointer(addr).arg(x).result("i32") # вызов по адресу из клона
+/// scope.pointer(addr).arg(x).result("i32") # Вызов по адресу из `Zygote clone`.
 /// scope.pointer(addr).arg(x).result()      # ~ Scope::callvPointer
 /// ```
 #[pyclass(name = "CallBuilder")]
@@ -169,8 +169,7 @@ pub struct PyCall
   /// сюда кладётся свежий флаг (всегда `false`): адрес не привязан к библиотеке.
   unloaded: Arc<AtomicBool>,
 
-  /// Цель вызова: символ библиотеки или адрес в `клоне`.
-  // todo `Zygote clone`? Стоит уточнить.
+  /// Цель вызова: символ библиотеки или адрес в `Zygote clone`.
   target: Target,
 
   /// Уже приклеенные аргументы.
@@ -189,10 +188,10 @@ pub struct PyCall
 #[derive(Clone)]
 enum Target
 {
-  /// Символ библиотеки: `dlopen`/`dlsym` на стороне клона (`Library::call`).
+  /// Символ библиотеки: `dlopen`/`dlsym` на стороне `Zygote clone` (`Library::call`).
   Named { path: String, name: String },
 
-  /// Адрес в пространстве клона (`Scope::callPointer`): вернулся из
+  /// Адрес в пространстве `Zygote clone` (`Scope::callPointer`): вернулся из
   /// предыдущего вызова C (`signal()`, `calloc`) или `Memory.address()`.
   Pointer { address: usize }
 }
@@ -363,7 +362,7 @@ impl PyCall
     }
   }
 
-  /// Старт цепочки по адресу в клоне (`scope.pointer(адрес)`).
+  /// Старт цепочки по адресу в `Zygote clone` (`scope.pointer(адрес)`).
   pub(crate) fn pointer(slot: Arc<ScopeSlot>, address: usize) -> Self
   {
     PyCall
@@ -397,9 +396,7 @@ impl PyCall
     }
   }
 
-  // todo «клонирование» — это `self.args.clone()`, не `Zygote clone`.
-  //  Переписать, чтобы не путалось с клоном?
-  /// Общая финализация: проверки → клонирование → `detach` → `bridge`.
+  /// Общая финализация: проверки → копия аргументов → `detach` → `bridge`.
   fn finish(&self, py: Python<'_>, expect: String) -> Result<RetVal, FFIError>
   {
     self.prepared()?;
@@ -412,8 +409,7 @@ impl PyCall
     // не перебивается глобальным, голый вызов наследует дефолт.
     let errno: bool = self.errno.or_else(|| slot.readErrno()).unwrap_or_else(globalReadErrno);
 
-    // `GIL` отпускается на время IPC-вызова: клон — отдельный процесс.
-    // todo `Zygote clone` стоит уточнить какой.
+    // `GIL` отпускается на время IPC-вызова: `Zygote clone` — отдельный процесс.
     py.detach(move || match target
     {
       Target::Named { path, name } =>

@@ -117,9 +117,9 @@ def typedStrings() -> None:
 
 # ======================================================================================================================
 
-# `Pointer`: адреса действуют в пространстве клона; `NULL` — легальный указатель. todo Уточнить клон
+# `Pointer`: адреса действуют в пространстве `Zygote clone`; `NULL` — легальный указатель.
 #
-# `fill`: запись в память клона по адресу (`Memory` или адрес от C); `isNull`: `NULL`. todo Уточнить клон
+# `fill`: запись в память `Zygote clone` по адресу (`Memory` или адрес от C); `isNull`: `NULL`.
 #
 def typedPointers() -> None:
   with chillffi.Scope() as scope:
@@ -128,7 +128,7 @@ def typedPointers() -> None:
 
     mem: chillffi.Memory = scope.alloc(8)
 
-    # Pointer(mem) и Pointer(mem.address()) — одно и то же: адрес клона.
+    # Pointer(mem) и Pointer(mem.address()) — одно и то же: адрес `Zygote clone`.
     libtyped.fill.arg(chillffi.Pointer(mem)).arg(chillffi.Usize(8)).arg(chillffi.I8(ord("A"))).result()
     filled: bytes = mem.read()
     libtyped.fill.arg(chillffi.Pointer(mem.address())).arg(chillffi.Usize(4)).arg(chillffi.I8(ord("B"))).result()
@@ -191,7 +191,7 @@ def ctypesInterop() -> None:
 
 # ======================================================================================================================
 
-# Границы: свои типы проверяют диапазон; ctypes-адреса хоста отклоняются. todo Уточнить клон
+# Границы: свои типы проверяют диапазон; `ctypes`-адреса хоста отклоняются.
 #
 # `I8(300)` — ошибка диапазона; `c_void_p`(адрес хоста) — ошибка изоляции.
 def boundaries() -> None:
@@ -224,7 +224,7 @@ def boundaries() -> None:
       unknownRet = str(error)
 
   assert rangeError and "out of range" in rangeError, f"I8(300) did not raise a range error: {rangeError}"
-  assert hostPointerError and "невалиден в клоне" in hostPointerError, f"c_void_p(host) not rejected: {hostPointerError!a}" # todo Уточнить клон
+  assert hostPointerError and "невалиден в Zygote clone" in hostPointerError, f"c_void_p(host) not rejected: {hostPointerError!a}"
   assert byrefError and "byref" in byrefError, f"byref not rejected: {byrefError!a}"
   assert unknownRet and "не читаются как результат" in unknownRet, f".result(CString) not rejected: {unknownRet!a}"
   print("ok: I8(300) ->", rangeError)

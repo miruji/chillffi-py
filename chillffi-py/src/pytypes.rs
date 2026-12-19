@@ -170,43 +170,42 @@ impl TypedBool
 
 // =================================================================================================
 
-// `Pointer`: сырой адрес в пространстве клона (`Value::Pointer`).
+// `Pointer`: сырой адрес в пространстве `Zygote clone` (`Value::Pointer`).
 // todo если этот коммент к общему - то что он тут делает? приписать или удалить.
 /// `Pointer` — один C-аргумент, сырой адрес (`void*`).
 ///
-/// Адрес обязан быть из пространства клона: `scope.alloc()` (Memory) или
+/// Адрес обязан быть из пространства `Zygote clone`: `scope.alloc()` (Memory) или
 /// адрес, возвращённый C-функцией в этом же `with`-блоке (`malloc`/`calloc`/...,
-/// читается `.result(Pointer)` как `int`). Адрес хоста в клоне невалиден — изоляция.
+/// читается `.result(Pointer)` как `int`). Адрес хоста в `Zygote clone` невалиден — изоляция.
 ///
 /// ```python
-/// mem = scope.alloc(16)            # память клона
+/// mem = scope.alloc(16)            # Память `Zygote clone`.
 /// libc.memset.arg(Pointer(mem)).arg(65).arg(Usize(16)).result()
-/// addr = libc.calloc.arg(4).arg(8).result(Pointer)  # адрес, вернувшийся из C
-/// libc.free.arg(Pointer(addr)).result()             # освободить там же
+/// addr = libc.calloc.arg(4).arg(8).result(Pointer)  # Адрес, вернувшийся из C.
+/// libc.free.arg(Pointer(addr)).result()             # Освободить там же.
 /// ```
 #[pyclass(name = "Pointer")]
 pub(crate) struct TypedPointer
 {
-  /// Адрес в пространстве клона; `pub(crate)` — читается в `scope.pointer(addr)`.
+  /// Адрес в пространстве `Zygote clone`; `pub(crate)` — читается в `scope.pointer(addr)`.
   pub(crate) address: usize
 }
 
 #[pymethods]
 impl TypedPointer
 {
-  /// Python `int` (адрес клона) или `Memory` (`scope.alloc`).
+  /// Python `int` (адрес `Zygote clone`) или `Memory` (`scope.alloc`).
   #[new]
   fn new(value: &Bound<'_, PyAny>) -> PyResult<Self>
   {
-    // Память `клона` → её адрес (то же, что голый `Memory` в `arg()`).
-    // todo Какого клона? надо уточнить. `Zygote clone`?
+    // Память `Zygote clone` → её адрес (то же, что голый `Memory` в `arg()`).
     if let Ok(memory) = value.cast::<PyMemory>() {
       return Ok(Self { address: memory.borrow().address });
     }
 
     let address: i128 = value.extract().map_err(|_|
       PyRuntimeError::new_err(
-        "chillffi.Pointer: ожидаю int (адрес клона) или Memory (scope.alloc)"))?;
+        "chillffi.Pointer: ожидаю int (адрес Zygote clone) или Memory (scope.alloc)"))?;
 
     if address < 0 {
       return Err(PyRuntimeError::new_err(format!(
@@ -433,7 +432,7 @@ pub(crate) fn scalarShapeOf(py: Python<'_>, object: &Bound<'_, PyAny>) -> Option
 ///
 /// Не поддержаны и отклоняются с объяснением: 'c'/'u'/'Z' (в `chillffi` нет
 /// wide-string и одиночного c_char), ненулевые 'P' и `_Pointer` (адрес хоста
-/// в клоне невалиден — изоляция), `byref()` (туда же), `Array`/`Structure`
+/// в `Zygote clone` невалиден — изоляция), `byref()` (туда же), `Array`/`Structure`
 /// (упаковка — через `Memory`; структуры по значению — `chillffi.StructValue([...])`).
 pub(crate) fn ctypesArg(object: &Bound<'_, PyAny>) -> PyResult<Option<FfiArgValue>>
 {
@@ -528,7 +527,7 @@ pub(crate) fn ctypesArg(object: &Bound<'_, PyAny>) -> PyResult<Option<FfiArgValu
       } else
       {
         Err(PyRuntimeError::new_err(
-          "ctypes c_void_p с ненулевым адресом: адрес хоста невалиден в клоне \
+          "ctypes c_void_p с ненулевым адресом: адрес хоста невалиден в Zygote clone \
            (изоляция процессов) — используй scope.alloc() (Memory) или адрес, \
            полученный от C в этом же with-блоке: chillffi.Pointer(addr)"
         ))
@@ -558,14 +557,14 @@ pub(crate) fn ctypesArg(object: &Bound<'_, PyAny>) -> PyResult<Option<FfiArgValu
 fn nonCdataArg(object: &Bound<'_, PyAny>) -> PyResult<Option<FfiArgValue>>
 {
   // -----------------------------------------------------------------------------------------------
-  // `byref(obj)` — `CArgObject`: указатель на память хоста, в клоне невалиден.
+  // `byref(obj)` — `CArgObject`: указатель на память хоста, в `Zygote clone` невалиден.
   
   let typeName: String = object.get_type().name()?.to_string();
   if typeName == "CArgObject"
   {
     return Err(PyRuntimeError::new_err(
-      "ctypes.byref(...) даёт адрес хоста — в клоне невалиден (изоляция процессов). \
-       Память клона: scope.alloc(n) → .arg(mem) / .arg(chillffi.Pointer(mem))"
+      "ctypes.byref(...) даёт адрес хоста — в Zygote clone невалиден (изоляция процессов). \
+       Память Zygote clone: scope.alloc(n) → .arg(mem) / .arg(chillffi.Pointer(mem))"
     ));
   }
 
@@ -584,8 +583,8 @@ fn nonCdataArg(object: &Bound<'_, PyAny>) -> PyResult<Option<FfiArgValue>>
   if isArray
   {
     return Err(PyRuntimeError::new_err(
-      "ctypes.Array: данные в памяти хоста — в клоне невалидны. \
-       Скопируй в память клона: mem = scope.alloc(n); mem.write(bytes)"
+      "ctypes.Array: данные в памяти хоста — в Zygote clone невалидны. \
+       Скопируй в память Zygote clone: mem = scope.alloc(n); mem.write(bytes)"
     ));
   }
 
@@ -599,7 +598,7 @@ fn nonCdataArg(object: &Bound<'_, PyAny>) -> PyResult<Option<FfiArgValue>>
   if isStructure
   {
     return Err(PyRuntimeError::new_err(
-      "ctypes.Structure: инстанс уходит в память хоста, в клоне невалиден. \
+      "ctypes.Structure: инстанс уходит в память хоста, в Zygote clone невалиден. \
        Структуры по значению — chillffi.StructValue([...]); раскладка буфера — \
        Memory.readStruct/writeStruct (examples/byValueStruct, reprStruct)"
     ));
@@ -626,7 +625,7 @@ fn nonCdataArg(object: &Bound<'_, PyAny>) -> PyResult<Option<FfiArgValue>>
     else
     {
       Err(PyRuntimeError::new_err(
-        "ctypes.POINTER(...) с ненулевым адресом: адрес хоста невалиден в клоне \
+        "ctypes.POINTER(...) с ненулевым адресом: адрес хоста невалиден в Zygote clone \
          (изоляция процессов) — используй scope.alloc() / адрес, полученный от C"
       ))
     };
