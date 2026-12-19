@@ -19,8 +19,6 @@
 //! - `lastErrno`;
 //! - `alloc`;
 //! - `callback`.
-// todo Хз, это же итак логично? хотя мб и нет.
-//! `Zygote clone` создаёт сам `chillffi` при первой операции `скоупа`.
 //! 
 // =================================================================================================
 use crate::callback::{PyCallback, buildCallbackSendable, parseCallbackSignature};
@@ -110,7 +108,7 @@ pub struct ScopeSlot
   /// вызовов `скоупа`. Приоритет уровней — `errnoPolicy.rs`.
   readErrno: Mutex<Option<bool>>,
 
-  /// `LastErrno` ядра — thread-local `потока` скоупа.
+  /// `LastErrno` ядра — `thread-local` `потока` скоупа.
   /// 
   /// Сюда копируется после каждой операции, чтобы `scope.lastErrno()` читался из любого места.
   lastErrno: Mutex<Option<i32>>,
@@ -319,7 +317,7 @@ pub struct Scope
 impl Scope
 {
   /// Вход в блок: кладёт пустой (ленивый) слот. Ничего тяжёлого:
-  /// ни `зигота`, ни `Zygote clone` не поднимаются — это делает сам `chillffi` при первом вызове.
+  /// ни `Main zygote`, ни `Zygote clone` не поднимаются — это делает сам `chillffi` при первом вызове.
   // todo Верно ли указать или теряется? --> /// `Zygote clone` не создаётся — это делает сам `chillffi` при первом вызове.
   #[new]
   fn new() -> Self
@@ -642,9 +640,9 @@ impl Scope
   ///
   // todo Тут все примеры отдельные - я бы их вынес отдельно, и тогда # будет норм.
   /// ```python
-  /// scope.pointer(addr).arg(x).result("i32")      # ~ Scope::callPointer::<i32>
-  /// scope.pointer(addr).arg(x).errno().result("i32")  # ~ Scope::callPointerErrno
-  /// scope.pointer(addr).arg(x).result()           # ~ Scope::callvPointer (void)
+  /// scope.pointer(addr).arg(x).result("i32")      # ~ `Scope::callPointer::<i32>`
+  /// scope.pointer(addr).arg(x).errno().result("i32")  # ~ `Scope::callPointerErrno`
+  /// scope.pointer(addr).arg(x).result()           # ~ `Scope::callvPointer` (`void`)
   /// ```
   ///
   /// `errno` читается `scope.lastErrno()`. Вариативной формы у адресных

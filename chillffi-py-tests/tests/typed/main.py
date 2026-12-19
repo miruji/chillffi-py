@@ -3,7 +3,7 @@ typed — явные типы аргументов и результата: зе
 
 Голые `int`/`float` в `.arg()` конвертируются по значению (`i64`/`u64`/`f64`) — как в RTS
 `tokenToFfiArg` у чисел без явного типа. Явная ширина приходит из своих pyclass-типов
-(`chillffi.I32(-7)` — это `arg::<i32>()` в Rust) и из ctypes-инстансов
+(`chillffi.I32(-7)` — это `arg::<i32>()` в Rust) и из `ctypes`-инстансов
 (`ctypes.c_int32(-7)` — то же самое, тип берётся из `_type_`). Классы работают
 и в финализаторе: `.result(chillffi.I32)` = `.result(ctypes.c_int32)` = `.result("i32")`.
 Тип результата всегда объявляется финализатором — из значений аргументов он
@@ -128,13 +128,13 @@ def typedPointers() -> None:
 
     mem: chillffi.Memory = scope.alloc(8)
 
-    # Pointer(mem) и Pointer(mem.address()) — одно и то же: адрес `Zygote clone`.
+    # `Pointer(mem)` и `Pointer(mem.address())` — одно и то же: адрес `Zygote clone`.
     libtyped.fill.arg(chillffi.Pointer(mem)).arg(chillffi.Usize(8)).arg(chillffi.I8(ord("A"))).result()
     filled: bytes = mem.read()
     libtyped.fill.arg(chillffi.Pointer(mem.address())).arg(chillffi.Usize(4)).arg(chillffi.I8(ord("B"))).result()
     refilled: bytes = mem.read()
 
-    # NULL-указатель (Pointer(0)) — валиден: C честно видит NULL.
+    # `NULL`-указатель (`Pointer(0)`) — валиден: C честно видит `NULL`.
     null: int = libtyped.isNull.arg(chillffi.Pointer(0)).result(chillffi.I32)
     nonNull: int = libtyped.isNull.arg(chillffi.Pointer(mem)).result(chillffi.I32)
 
@@ -175,7 +175,7 @@ def ctypesInterop() -> None:
     viaClass: int = libtyped.neg32.arg(chillffi.I32(7)).result(chillffi.I32)
     assert viaToken == viaClass == -7, f"result tokens diverged: {viaToken} / {viaClass}"
 
-    # `c_char_p` -> `CString`; NULL (`c_char_p(None)` / `c_void_p()`) -> `Pointer(0)`.
+    # `c_char_p` -> `CString`; `NULL` (`c_char_p(None)` / `c_void_p()`) -> `Pointer(0)`.
     cLength: int = libtyped.countBytes.arg(ctypes.c_char_p(b"via ctypes")).arg(chillffi.Usize(10)).result(chillffi.Usize)
     null: int = libtyped.isNull.arg(ctypes.c_void_p()).result(ctypes.c_int32)
 

@@ -53,7 +53,7 @@ ChillffiExport int8_t firstByte(const char *s, size_t len)
 }
 
 // Pointers: write into the `Zygote clone`'s memory by address;
-// NULL is distinguished honestly.
+// `NULL` is distinguished honestly.
 ChillffiExport void fill(char *p, size_t n, char c)
 {
   for (size_t i = 0; i < n; i++) {
@@ -61,7 +61,7 @@ ChillffiExport void fill(char *p, size_t n, char c)
   }
 }
 
-// Reports whether the pointer is NULL.
+// Reports whether the pointer is `NULL`.
 ChillffiExport int isNull(const void *p)
 {
   return p == NULL;

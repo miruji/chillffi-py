@@ -33,7 +33,7 @@ use pyo3::types::PyAny;
 ///   `chillffi.CString("...")` — как литерал `c"..."` в Rust;
 /// 
 /// - `CString` — один C-аргумент (указатель на `NUL`-терминированный буфер):
-///   только явный тип — `chillffi.CString(...)` (`pytypes.rs`) или ctypes `c_char_p`;
+///   только явный тип — `chillffi.CString(...)` (`pytypes.rs`) или `ctypes` `c_char_p`;
 /// 
 /// - `RawString` (`Vec<u8>`) — один C-аргумент (указатель на байты, без `NUL`):
 ///   питоновский `bytes` — как `b"..."` в Rust (`From<&[u8]>` → `Value::RawString`).
@@ -114,7 +114,7 @@ pub enum FfiArgValue
 /// 
 /// `bool` проверяется до `int`: в Python `bool` — подкласс `int`.
 /// 
-/// Наши типы (`chillffi.I32(...)` и т.д.) и ctypes-инстансы проверяются
+/// Наши типы (`chillffi.I32(...)` и т.д.) и `ctypes`-инстансы проверяются
 /// до голых `int`/`float` — явный тип перебивает конвертацию по значению.
 pub fn pyToFfiArg(object: Bound<'_, PyAny>) -> PyResult<FfiArgValue>
 {

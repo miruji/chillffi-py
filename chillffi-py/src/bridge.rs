@@ -60,7 +60,7 @@ fn argToFfi(value: &FfiArgValue) -> FfiArg
   valueToArg(value)
 }
 
-/// Вызов по адресу в удерживаемом scope (`Scope::callPointer` /  `Scope::callPointerErrno`):
+/// Вызов по адресу в удерживаемом `scope` (`Scope::callPointer` /  `Scope::callPointerErrno`):
 /// адрес приходит извне — вернулся из предыдущего вызова (`signal()`, `calloc`)
 /// или прочитан из памяти, `dlopen` не участвует.
 /// 

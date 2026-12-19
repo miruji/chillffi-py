@@ -152,12 +152,12 @@ pub fn unloadedError(path: &str) -> PyErr
 /// ```python
 /// lib.abs.arg(-5).result("i32")            # Токен: как `.result::<i32>()` в Rust.
 /// lib.abs.arg(-5).result(chillffi.I32)     # Класс нашего типа — то же.
-/// lib.abs.arg(-5).result(ctypes.c_int32)   # Класс ctypes — то же.
+/// lib.abs.arg(-5).result(ctypes.c_int32)   # Класс `ctypes` — то же.
 /// lib.srand.arg(42).result()               # Пусто = `void`: запустить и выбросить.
 /// lib.failWithErrno.arg(2).errno().result("i32")   # `errno` → `scope.lastErrno()`.
 /// libc.printf.arg(fmt).variadic().arg(42).result("i32")  # varargs
 /// scope.pointer(addr).arg(x).result("i32") # Вызов по адресу из `Zygote clone`.
-/// scope.pointer(addr).arg(x).result()      # ~ Scope::callvPointer
+/// scope.pointer(addr).arg(x).result()      # ~ `Scope::callvPointer`
 /// ```
 #[pyclass(name = "CallBuilder")]
 pub struct PyCall
@@ -179,7 +179,7 @@ pub struct PyCall
   /// вызова заморожены как фиксированные (потребляющий `.variadic()` ядра).
   fixedArgs: Option<usize>,
 
-  /// errno-режим: `None` — решить по политике: скоуп (`Scope::setReadErrno`),
+  /// `errno`-режим: `None` — решить по политике: скоуп (`Scope::setReadErrno`),
   /// затем глобальный дефолт (`chillffi.setGlobalReadErrno`, `errnoPolicy.rs`).
   errno: Option<bool>
 }
@@ -274,7 +274,7 @@ impl PyCall
   ///
   /// С аргументом — тип результата объявлен явно: строковый токен
   /// (`.result("i32")`), класс нашего типа (`.result(chillffi.I32)`) или
-  /// класс ctypes (`.result(ctypes.c_int32)`) — всё сводится в один токен
+  /// класс `ctypes` (`.result(ctypes.c_int32)`) — всё сводится в один токен
   /// диспетчера.
   ///
   /// Без аргумента — `void`: запустить и выбросить результат
@@ -283,8 +283,7 @@ impl PyCall
   /// `infer` нет ни в какой форме: регистр возврата C ABI позволяет читать
   /// одни и те же байты под любым типом, поэтому тип не выводится из
   /// значений аргументов — `strtod` с не-`float` аргументами дал бы `0` вместо
-  // todo Бэктик сдвинут: «вместо` 4.0`» — код-спан сломан?
-  /// `2.5`, `sqrtf(16.0)` — мусор вместо` 4.0`, отрицательный `i32` —
+  /// `2.5`, `sqrtf(16.0)` — мусор вместо `4.0`, отрицательный `i32` —
   /// `4294967295` вместо `-1`.
   /// todo По поводу `infer` - можно ссылаться на PR теперь по этой теме и перенести описание сюда.
   #[pyo3(signature = (expect = None))]
@@ -409,7 +408,7 @@ impl PyCall
     // не перебивается глобальным, голый вызов наследует дефолт.
     let errno: bool = self.errno.or_else(|| slot.readErrno()).unwrap_or_else(globalReadErrno);
 
-    // `GIL` отпускается на время IPC-вызова: `Zygote clone` — отдельный процесс.
+    // `GIL` отпускается на время `IPC`-вызова: `Zygote clone` — отдельный процесс.
     py.detach(move || match target
     {
       Target::Named { path, name } =>

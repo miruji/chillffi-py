@@ -29,9 +29,9 @@ def sprintfVariadic() -> None:
     written: int = (
       libc.sprintf
       .arg(mem)                              # char *str          — фиксированный 1
-      .arg(chillffi.CString("Hello %s %d!")) # const char *fmt    — фиксированный 2 (NUL-терминированный, как c"..." в Rust)
+      .arg(chillffi.CString("Hello %s %d!")) # const char *fmt    — фиксированный 2 (`NUL`-терминированный, как `c"..."` в Rust)
       .variadic()                            # <- всё после этого — вариативное
-      .arg(chillffi.CString("world"))        # %s — тоже NUL-указатель, один C-аргумент
+      .arg(chillffi.CString("world"))        # %s — тоже `NUL`-указатель, один C-аргумент
       .arg(42)                               # %d
       .result("i32")
     )
