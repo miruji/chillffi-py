@@ -40,10 +40,9 @@ use std::process::{Command, ExitCode, ExitStatus};
 //
 // - `#[cfg(test)]` в `build.rs` не работает: Cargo компилирует build-скрипт
 //   обычным бинарником и никогда — с `--test`, поэтому `cfg(test)` там всегда false;
-// - `PROFILE` = "debug" и при `cargo build`, и при `cargo run` (Cargo Book:
-//   "PROFILE — release for release builds, debug for other builds");
-// - `CARGO_CFG_TEST` не существует (Cargo Book: "Some cfg values like test are not
-//   available").
+// - `PROFILE` = `debug` и при `cargo build`, и при `cargo run` (Cargo Book:
+//   `PROFILE — release for release builds, debug for other builds`);
+// - `CARGO_CFG_TEST` не существует (Cargo Book: `Some cfg values like test are not available`).
 //
 // Поэтому всё окружение готовится в рантайме: обычная сборка остаётся чистой.
 //
