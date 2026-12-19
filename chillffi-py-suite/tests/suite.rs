@@ -1,4 +1,4 @@
-use chillffi_py_harness::{Harness, Labels, Output, VerboseFlag};
+use chillffi_py_suite::{Harness, Labels, Output, VerboseFlag};
 use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -30,8 +30,8 @@ use std::process::ExitCode;
 //
 //
 // Сам механизм — подготовка окружения, запуск скриптов, слова в выводе —
-// общий для примеров и тестов и живёт в крейте `chillffi-py-harness`
-// (`src/lib.rs`); почему так — рассказано там же.
+// общий для примеров и тестов и живёт в `src/lib.rs` этого крейта;
+// почему так — рассказано там же.
 // Здесь только контракт аргументов тестов (`--verbose`, имя) и слово `test`.
 // =================================================================================================
 // Harness.

@@ -13,7 +13,7 @@ import threading
 import time
 
 GilReleaseDir: str = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(GilReleaseDir, "..", "..", "..", "chillffi-py-examples", "examples", "platform"))
+sys.path.insert(0, os.path.join(GilReleaseDir, "..", "..", "..", "chillffi-py-suite", "examples", "platform"))
 
 import chillffi # noqa: E402
 from platformData import platformExt # noqa: E402

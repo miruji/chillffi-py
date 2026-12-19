@@ -1,4 +1,4 @@
-use chillffi_py_harness::{Harness, Labels, Output, VerboseFlag};
+use chillffi_py_suite::{Harness, Labels, Output, VerboseFlag};
 use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -18,7 +18,7 @@ use std::process::ExitCode;
 // - `cargo exv`: Все примеры, но с полным выводом из каждого.
 //
 // Алиас `ex` (в `.cargo/config.toml`) раскрывается в
-// `run --package chillffi-py-examples --example run --`, поэтому имя примера
+// `run --package chillffi-py-suite --example run --`, поэтому имя примера
 // приходит в `argv[1]`; `exs` и `exv` добавляют `--all` и `--verbose`.
 //
 //
@@ -30,8 +30,8 @@ use std::process::ExitCode;
 //
 //
 // Сам механизм — подготовка окружения, запуск скриптов, слова в выводе —
-// общий для примеров и тестов и живёт в крейте `chillffi-py-harness`
-// (`src/lib.rs`); почему так — рассказано там же.
+// общий для примеров и тестов и живёт в `src/lib.rs` этого крейта;
+// почему так — рассказано там же.
 // Здесь только контракт аргументов примеров (`--all`, имя) и слово `example`.
 // =================================================================================================
 // Harness.
