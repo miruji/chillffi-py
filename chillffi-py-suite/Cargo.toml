@@ -1,0 +1,70 @@
+#
+# Это крейт примеров и тестов на Python для `chillffi-py`.
+#
+# Эти две темы объединены здесь, потому что они используют очень похожие механизмы работы.
+#
+#
+# У примеров и тестов могут быть C код для запуска, они могут лежать рядом и будут собраны при запуске.
+#
+# При запуске `venv` и сборка происходит автоматически.
+#
+#
+# - Примеры — `examples/<имя>/main.py`. Их запускает `examples/run.rs`;
+#
+# - Тесты — `tests/<имя>/main.py`. Их запускает `tests/suite.rs`.
+#
+# ======================================================================================================================
+
+[package]
+name = "chillffi-py-suite"
+version = "0.0.0"
+edition = "2024"
+
+authors = ["miruji <miruji@protonmail.com>"]
+license-file = "../LICENSE.md" # FCL
+
+publish = false
+
+# ======================================================================================================================
+
+autobins = false
+autotests = false
+autobenches = false
+autoexamples = false
+
+# ======================================================================================================================
+
+[lib]
+path = "src/lib.rs"
+test = false
+doctest = false
+
+[[test]]
+name = "suite"
+path = "tests/suite.rs"
+harness = false
+
+[[example]]
+name = "run"
+path = "examples/run.rs"
+
+# ======================================================================================================================
+
+[dependencies]
+
+serde_json = "1"
+# Parses `--message-format=json` output of the nested `cargo build --lib` to
+# locate the built `cdylib` artifact (the same channel maturin/neon use).
+
+[target.'cfg(windows)'.dependencies]
+
+cc = "1.2"
+# Locates `cl.exe`/`link.exe` on Windows (the harness compiles the C helper libraries
+# for the examples and python tests); unused elsewhere.
+
+# ======================================================================================================================
+
+[lints]
+workspace = true
+
+# ======================================================================================================================

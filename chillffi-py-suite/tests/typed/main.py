@@ -20,7 +20,7 @@ import os
 import sys
 
 TypedDir: str = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(TypedDir, "..", "..", "..", "chillffi-py-examples", "examples", "platform"))
+sys.path.insert(0, os.path.join(TypedDir, "..", "..", "..", "chillffi-py-suite", "examples", "platform"))
 
 import chillffi # noqa: E402
 from platformData import platformExt # noqa: E402
@@ -37,7 +37,7 @@ def typedWidths() -> None:
 
     # Короткой записи нет: тип результата не угадывается — API требует
     # финализатор (отрицательный `int32` без явного типа читался бы как
-    # `4294967289` — старшие биты `rax` вне ABI-контракта).
+    # `4294967289` — старшие биты `rax` вне `ABI`-контракта).
     shortError: str | None = None
     try:
       libtyped.neg32(7)

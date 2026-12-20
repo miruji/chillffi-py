@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
 ThreadsDir: str = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(ThreadsDir, "..", "..", "..", "chillffi-py-examples", "examples", "platform"))
+sys.path.insert(0, os.path.join(ThreadsDir, "..", "..", "..", "chillffi-py-suite", "examples", "platform"))
 
 import chillffi # noqa: E402
 from platformData import GetPidSymbolName, LibcPath, LibmPath # noqa: E402

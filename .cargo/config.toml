@@ -1,11 +1,11 @@
 [alias]
-ex = "run --package chillffi-py-examples --example run --"
+ex = "run --package chillffi-py-suite --example run --"
 # `cargo ex <example>`: Конкретный пример с его выводом.
 exs = "ex --all"
 # `cargo exs`: Все примеры подряд, кратко.
 exv = "ex --all --verbose"
 # `cargo exv`: Все примеры подряд, но с полным выводом из каждого.
-testv = "test --package chillffi-py-tests --test suite -- --verbose"
+testv = "test --package chillffi-py-suite --test suite -- --verbose"
 # `cargo testv`: Все тесты, но с полным выводом каждого.
 # `cargo test`: Все тесты, кратко.
 # `cargo test <test>`: Конкретный тест с его выводом.
