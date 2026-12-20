@@ -40,7 +40,7 @@ DynamicDir: str = os.path.join(TestDir, "dynamicStruct")
 # Rust: `Scope::readDynamicStruct(mem.address(), &[Type::I64, Type::I64])`.
 #
 # Форма — список классов (`chillffi.I32`, ...); поля возвращаются тем типом, под которым
-# их прочитал `Zygote clone` (`fields.get(0)` -> int). Без `struct.Struct`: раскладку
+# их прочитал `Zygote clone` (`fields.get(0)` ⟶ int). Без `struct.Struct`: раскладку
 # и смещения считает движок ядра.
 def readDynamicStruct() -> None:
   with chillffi.Scope() as scope:

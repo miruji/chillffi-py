@@ -100,7 +100,7 @@ def typedStrings() -> None:
     scope.addSearchPath(TypedDir)
     libtyped: chillffi.Library = scope.load(platformExt("libtyped"))
 
-    # Как в RTS: `TokenType::String` -> `FfiArgValue::String` -> (ptr, len).
+    # Как в RTS: `TokenType::String` ⟶ `FfiArgValue::String` ⟶ (ptr, len).
     # `libtyped.countBytes.arg(String("hello world"))` вместо ручных arg(mem).arg(len).
     length: int = libtyped.countBytes.arg(chillffi.String("hello world")).result(chillffi.Usize)
     first: int = libtyped.firstByte.arg(chillffi.String("abc")).result(chillffi.I8)
@@ -149,15 +149,15 @@ def typedPointers() -> None:
 
 # `ctypes`-интероп: инстансы как аргументы (тип из `_type_`), классы в `.result()`.
 #
-# - `c_int32` -> `i32`;
+# - `c_int32` ⟶ `i32`;
 #
-# - `c_float` -> `f32`;
+# - `c_float` ⟶ `f32`;
 #
-# - `c_bool` -> `Bool`;
+# - `c_bool` ⟶ `Bool`;
 #
-# - `c_char_p` -> `CString`;
+# - `c_char_p` ⟶ `CString`;
 #
-# - `NULL` -> `Pointer(0)`.
+# - `NULL` ⟶ `Pointer(0)`.
 #
 def ctypesInterop() -> None:
   with chillffi.Scope() as scope:
@@ -175,7 +175,7 @@ def ctypesInterop() -> None:
     viaClass: int = libtyped.neg32.arg(chillffi.I32(7)).result(chillffi.I32)
     assert viaToken == viaClass == -7, f"result tokens diverged: {viaToken} / {viaClass}"
 
-    # `c_char_p` -> `CString`; `NULL` (`c_char_p(None)` / `c_void_p()`) -> `Pointer(0)`.
+    # `c_char_p` ⟶ `CString`; `NULL` (`c_char_p(None)` / `c_void_p()`) ⟶ `Pointer(0)`.
     cLength: int = libtyped.countBytes.arg(ctypes.c_char_p(b"via ctypes")).arg(chillffi.Usize(10)).result(chillffi.Usize)
     null: int = libtyped.isNull.arg(ctypes.c_void_p()).result(ctypes.c_int32)
 

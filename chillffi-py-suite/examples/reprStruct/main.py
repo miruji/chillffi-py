@@ -94,7 +94,7 @@ def readStructRemovesManualParsing() -> None:
 
 # ======================================================================================================================
 
-# `writeStruct` -> `readStruct` roundtrip.
+# `writeStruct` ⟶ `readStruct` roundtrip.
 def writeThenReadStructRoundtrip() -> None:
   with chillffi.Scope() as scope:
     mem: chillffi.Memory = scope.alloc(ctypes.sizeof(Sample))

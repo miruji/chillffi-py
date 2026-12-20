@@ -27,7 +27,7 @@ code `pointer`, тело исполняется в `Zygote clone` — там ж�
   
 - Тело не должно звать `chillffi` — оно выполняется внутри C-вызова;
 
-- Исключение Python → `traceback` в `stderr` `Zygote clone` → `RuntimeError` на хосте
+- Исключение Python ⟶ `traceback` в `stderr` `Zygote clone` ⟶ `RuntimeError` на хосте
   (зеркально панике `closure`, `CallbackPanicked`).
 """
 # ======================================================================================================================

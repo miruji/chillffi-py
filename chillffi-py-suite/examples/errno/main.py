@@ -24,7 +24,7 @@ ErrnoDir: str = os.path.join(TestDir, "errno")
 
 # ======================================================================================================================
 
-# `.errno()` на одном вызове -> `errno` `CRT` через `scope.lastErrno()`.
+# `.errno()` на одном вызове ⟶ `errno` `CRT` через `scope.lastErrno()`.
 def callErrno() -> None:
   with chillffi.Scope() as scope:
     scope.addSearchPath(ErrnoDir)
@@ -227,7 +227,7 @@ def globalErrno() -> None:
 
 # ======================================================================================================================
 
-# Windows: тот же `.errno()` захватывает `GetLastError` -> `scope.lastOsError()`.
+# Windows: тот же `.errno()` захватывает `GetLastError` ⟶ `scope.lastOsError()`.
 # На Unix метода нет — функция не вызывается.
 #
 # Rust: `Scope::lastOsError()` (канал `GetLastError`, только Windows).

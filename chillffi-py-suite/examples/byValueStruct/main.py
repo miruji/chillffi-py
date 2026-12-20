@@ -26,7 +26,7 @@ ByValueDir: str = os.path.join(TestDir, "byValueStruct")
 
 # Маленькая структура, передаваемая по значению (обычно в регистрах).
 #
-# Rust: `StructValue::new([Arg::from(10i32), Arg::from(32i32)])` -> `pointSum(Point)`
+# Rust: `StructValue::new([Arg::from(10i32), Arg::from(32i32)])` ⟶ `pointSum(Point)`
 # с `struct Point { int32_t x; int32_t y; }`.
 def pointSum() -> None:
   with chillffi.Scope() as scope:
@@ -45,9 +45,9 @@ def pointSum() -> None:
 
 # Структура, возвращаемая по значению.
 #
-# Rust: `.resultStruct(&[Type::I32, Type::I32])` -> `StructValue`;
+# Rust: `.resultStruct(&[Type::I32, Type::I32])` ⟶ `StructValue`;
 #
-# C: `pointTranslate(Point, dx, dy) -> Point`.
+# C: `pointTranslate(Point, dx, dy) ⟶ Point`.
 def pointTranslate() -> None:
   with chillffi.Scope() as scope:
     scope.addSearchPath(ByValueDir)
