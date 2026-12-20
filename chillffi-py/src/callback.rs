@@ -18,34 +18,58 @@ use pyo3::types::{PyAny, PyBytes, PyDict, PyModule, PyTuple};
 use std::sync::Arc;
 // =================================================================================================
 
-// todo `сайта` плохое слово на русском здесь. Следует заменить на англи или что-то лучше.
-/// Тег сайта колбэка: декодер `pyCallbackDecode` применяется в `Zygote clone`
-/// только к `payload` с этим тегом.
+/// Тег `колбэка` этого модуля: декодер `pyCallbackDecode` применяется
+/// в `Zygote clone` только к `payload` с этим тегом.
 const CallbackSiteTag: &str = "chillffi-py:pyCallback";
-/// Лимит `marshal`-байткода тела колбэка.
+/// Лимит `marshal`-байткода тела `колбэка`.
 const CallbackCodeMax: usize = 4096;
 /// Лимит `pickle`-байтов `__defaults__`.
 const CallbackDefaultsMax: usize = 512;
 /// Лимит `pickle`-байтов снимка `__globals__`.
 const CallbackGlobalsMax: usize = 1024;
 
-// Коды типов в `payload` (своя кодировка — байты едят бит-копией).
-// todo Может тут `enum` лучше?
-const TagNone: u8 = 0;
-const TagI8: u8 = 1;
-const TagI16: u8 = 2;
-const TagI32: u8 = 3;
-const TagI64: u8 = 4;
-const TagIsize: u8 = 5;
-const TagU8: u8 = 6;
-const TagU16: u8 = 7;
-const TagU32: u8 = 8;
-const TagU64: u8 = 9;
-const TagUsize: u8 = 10;
-const TagF32: u8 = 11;
-const TagF64: u8 = 12;
-const TagBool: u8 = 13;
-const TagPointer: u8 = 14;
+// =================================================================================================
+
+/// Код типа в `payload` (своя кодировка — байты едят бит-копией).
+#[repr(u8)]
+#[derive(Clone, Copy, Debug)]
+pub enum PayloadTag
+{
+  //
+  None = 0,
+  
+  //
+  I8 = 1,
+  I16 = 2,
+  I32 = 3,
+  I64 = 4,
+  Isize = 5,
+  
+  //
+  U8 = 6,
+  U16 = 7,
+  U32 = 8,
+  U64 = 9,
+  Usize = 10,
+  
+  //
+  F32 = 11,
+  F64 = 12,
+  
+  //
+  Bool = 13,
+  
+  //
+  Pointer = 14
+}
+
+impl std::fmt::Display for PayloadTag
+{
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result
+  {
+    write!(f, "PayloadTag::{self:?}")
+  }
+}
 
 // =================================================================================================
 
@@ -60,10 +84,10 @@ struct PyCallbackState
   argCount: u8,
 
   /// Коды типов аргументов (`Tag*`), длина — `argCount`.
-  argTypes: [u8; 8],
+  argTypes: [PayloadTag; 8],
 
-  /// Код типа результата (`TagNone` для `void`).
-  returnType: u8,
+  /// Код типа результата (`PayloadTag::None` для `void`).
+  returnType: PayloadTag,
 
   /// Полезная длина `code`.
   codeLen: u32,
@@ -92,8 +116,8 @@ impl PyCallbackState
     Self
     {
       argCount: 0,
-      argTypes: [0; 8],
-      returnType: TagNone,
+      argTypes: [PayloadTag::None; 8],
+      returnType: PayloadTag::None,
       codeLen: 0,
       defaultsLen: 0,
       globalsLen: 0,
@@ -104,66 +128,62 @@ impl PyCallbackState
   }
 
   /// Токен сигнатуры → (код payload, тег `chillffi` `Type`).
-  fn typeToken(token: &str) -> Option<(u8, FfiType)>
+  fn typeToken(token: &str) -> Option<(PayloadTag, FfiType)>
   {
     match token
     {
-      "void" | "none" => Some((TagNone, FfiType::None)),
-      "i8" => Some((TagI8, FfiType::I8)),
-      "i16" => Some((TagI16, FfiType::I16)),
-      "i32" => Some((TagI32, FfiType::I32)),
-      "i64" => Some((TagI64, FfiType::I64)),
-      "isize" => Some((TagIsize, FfiType::Isize)),
-      "u8" => Some((TagU8, FfiType::U8)),
-      "u16" => Some((TagU16, FfiType::U16)),
-      "u32" => Some((TagU32, FfiType::U32)),
-      "u64" => Some((TagU64, FfiType::U64)),
-      "usize" => Some((TagUsize, FfiType::Usize)),
-      "f32" => Some((TagF32, FfiType::F32)),
-      "f64" => Some((TagF64, FfiType::F64)),
-      "bool" => Some((TagBool, FfiType::Bool)),
-      "pointer" | "ptr" => Some((TagPointer, FfiType::Pointer)),
+      "void" | "none" => Some((PayloadTag::None, FfiType::None)),
+      "i8" => Some((PayloadTag::I8, FfiType::I8)),
+      "i16" => Some((PayloadTag::I16, FfiType::I16)),
+      "i32" => Some((PayloadTag::I32, FfiType::I32)),
+      "i64" => Some((PayloadTag::I64, FfiType::I64)),
+      "isize" => Some((PayloadTag::Isize, FfiType::Isize)),
+      "u8" => Some((PayloadTag::U8, FfiType::U8)),
+      "u16" => Some((PayloadTag::U16, FfiType::U16)),
+      "u32" => Some((PayloadTag::U32, FfiType::U32)),
+      "u64" => Some((PayloadTag::U64, FfiType::U64)),
+      "usize" => Some((PayloadTag::Usize, FfiType::Usize)),
+      "f32" => Some((PayloadTag::F32, FfiType::F32)),
+      "f64" => Some((PayloadTag::F64, FfiType::F64)),
+      "bool" => Some((PayloadTag::Bool, FfiType::Bool)),
+      "pointer" | "ptr" => Some((PayloadTag::Pointer, FfiType::Pointer)),
       _ => None
     }
   }
 
   /// Код типа из `payload` → `Type` ядра (обратно `typeToken`).
-  fn stateTagToType(tag: u8) -> Result<FfiType, CallError>
+  fn stateTagToType(tag: PayloadTag) -> Result<FfiType, CallError>
   {
     let token: &str = match tag
     {
-      TagNone => "void",
-      TagI8 => "i8",
-      TagI16 => "i16",
-      TagI32 => "i32",
-      TagI64 => "i64",
-      TagIsize => "isize",
-      TagU8 => "u8",
-      TagU16 => "u16",
-      TagU32 => "u32",
-      TagU64 => "u64",
-      TagUsize => "usize",
-      TagF32 => "f32",
-      TagF64 => "f64",
-      TagBool => "bool",
-      TagPointer => "pointer",
-      other => return Err(
-        CallError::Decode(format!("chillffi-py callback: unknown type tag {other}"))
-      )
+      PayloadTag::None => "void",
+      PayloadTag::I8 => "i8",
+      PayloadTag::I16 => "i16",
+      PayloadTag::I32 => "i32",
+      PayloadTag::I64 => "i64",
+      PayloadTag::Isize => "isize",
+      PayloadTag::U8 => "u8",
+      PayloadTag::U16 => "u16",
+      PayloadTag::U32 => "u32",
+      PayloadTag::U64 => "u64",
+      PayloadTag::Usize => "usize",
+      PayloadTag::F32 => "f32",
+      PayloadTag::F64 => "f64",
+      PayloadTag::Bool => "bool",
+      PayloadTag::Pointer => "pointer"
     };
     Ok(Self::typeToken(token).expect("token mapped above").1)
   }
 }
 
-/// Тип сигнатуры колбэка: [(код payload, тег `chillffi` `Type`)...] + возвращаемый.
-// todo Кривая []
-pub type CallbackSignature = (Vec<(u8, FfiType)>, (u8, FfiType));
+/// Тип сигнатуры колбэка: `(аргументы, результат)`, каждый элемент — `(PayloadTag, FfiType)`.
+pub type CallbackSignature = (Vec<(PayloadTag, FfiType)>, (PayloadTag, FfiType));
 
 /// Парсер сигнатуры `"ret(arg1,arg2,...)"` — токены как у `.result()`.
 pub fn parseCallbackSignature(signature: &str) -> PyResult<CallbackSignature>
 {
   // -----------------------------------------------------------------------------------------------
-  // todo Описание стадии
+  // Разбор `ret(args)`: тип результата — до `(`, аргументы — после, без закрывающей `)`.
   
   let (returnPart, argsPart): (&str, &str) = match signature.split_once('(')
   {
@@ -172,23 +192,23 @@ pub fn parseCallbackSignature(signature: &str) -> PyResult<CallbackSignature>
   };
   let argsPart: &str = argsPart.trim_end_matches(')').trim();
 
-  let returnType: (u8, FfiType) = PyCallbackState::typeToken(returnPart).ok_or_else(||
+  let returnType: (PayloadTag, FfiType) = PyCallbackState::typeToken(returnPart).ok_or_else(||
     PyRuntimeError::new_err(format!(
       "unknown callback return type '{returnPart}': expected i8..i64|isize|u8..u64|usize|f32|f64|bool|pointer|void"
     ))
   )?;
 
   // -----------------------------------------------------------------------------------------------
-  // todo Описание стадии
+  // Аргументы: токены через запятую, пустые пропускаются; не больше `8`.
   
-  let mut argTypes: Vec<(u8, FfiType)> = Vec::new();
+  let mut argTypes: Vec<(PayloadTag, FfiType)> = Vec::new();
   for token in argsPart.split(',')
   {
     let token: &str = token.trim();
     if token.is_empty() {
       continue;
     }
-    let parsed: (u8, FfiType) = PyCallbackState::typeToken(token).ok_or_else(||
+    let parsed: (PayloadTag, FfiType) = PyCallbackState::typeToken(token).ok_or_else(||
       PyRuntimeError::new_err(format!(
         "unknown callback argument type '{token}': expected i8..i64|isize|u8..u64|usize|f32|f64|bool|pointer"
       ))
@@ -209,7 +229,6 @@ pub fn parseCallbackSignature(signature: &str) -> PyResult<CallbackSignature>
   // -----------------------------------------------------------------------------------------------
 }
 
-// todo Определения `worker` не существует.
 /// Хост-сторона: собирает `Sendable` из питоновской функции.
 ///
 /// Бит-копией тело переправить нельзя (`PyObject` — куча хоста), поэтому
@@ -222,24 +241,21 @@ pub fn parseCallbackSignature(signature: &str) -> PyResult<CallbackSignature>
 /// - Без `free`-переменных (`co_freevars` пуст) — захваты через default-args
 ///   или глобальные имена уровня модуля (снимок `co_names ∩ __globals__`
 ///   уезжает `pickle`-ом);
-/// 
-/// - Тело не должно звать `chillffi` (оно выполняется внутри C-вызова,
-///   `worker` `Zygote clone` занят); todo <--
 ///
-/// todo traceback не пишется на самом деле? обещание-оправдывание?
-/// - Исключение Python → `traceback` в `stderr` `Zygote clone` → вызов возвращает
-///   `FFIError` (`a registered callback panicked`) — как паника `closure`
-///   в `chillffi`.
+/// - Тело не должно звать `chillffi`: оно выполняется внутри C-вызова,
+///   а `Zygote clone` в это время занят;
+///
+/// - Исключение Python → `traceback` в `stderr` `Zygote clone` → вызов возвращает `FFIError`.
 pub fn buildCallbackSendable(
   py: Python<'_>,
   callbackFn: &Bound<'_, PyAny>,
-  argTypes: Vec<(u8, FfiType)>,
-  returnType: (u8, FfiType)
+  argTypes: Vec<(PayloadTag, FfiType)>,
+  returnType: (PayloadTag, FfiType)
 ) -> PyResult<Sendable>
 {
   // -----------------------------------------------------------------------------------------------
-  // todo Термин `честной` выглядит как оправдание. А типо без него оно не понятно да?
-  // Тело должно быть честной функцией: `__code__` / `__defaults__` / `__globals__`.
+  // Тело — обычная функция или `lambda`: нужны `__code__` / `__defaults__` / `__globals__`.
+  
   let codeObj: Bound<'_, PyAny> = callbackFn.getattr("__code__").map_err(|_|
     PyRuntimeError::new_err(
       "callback must be a plain function or lambda (with __code__): functools.partial and callable objects are not supported"
@@ -254,8 +270,8 @@ pub fn buildCallbackSendable(
   }
 
   // -----------------------------------------------------------------------------------------------
-  // todo А без него оно игрушечное и нереально да?
-  // Тело: `marshal(code)` — то, что реально исполнится в `Zygote clone`.
+  // Тело: `marshal(code)` — байткод, который исполнится в `Zygote clone`.
+  
   let marshalMod: Bound<'_, PyModule> = py.import("marshal")?;
   let codeBytes: Vec<u8> = marshalMod.call_method1("dumps", (codeObj.clone(),))?.extract()?;
   if codeBytes.len() > CallbackCodeMax
@@ -267,6 +283,7 @@ pub fn buildCallbackSendable(
 
   // -----------------------------------------------------------------------------------------------
   // Захваты через default-args: `pickle(__defaults__)`.
+  
   let pickled: Vec<u8> =
   {
     let pickleMod: Bound<'_, PyModule> = py.import("pickle")?;
@@ -288,8 +305,11 @@ pub fn buildCallbackSendable(
 
   // -----------------------------------------------------------------------------------------------
   // Захваты через глобальные имена: снимок `co_names` ∩ `__globals__` (`pickle`).
+  //
   // Это питоновский аналог `captures строго Copy` из `chillffi`: значения
   // должны быть picklable (`int`/`str`/`bool`/...).
+  // todo Оправдание через `chillffi`? Зачем этот тут? чтобы показать насколько ты круто оправдываешь?
+  
   let globalsBytes: Vec<u8> =
   {
     let pickleMod: Bound<'_, PyModule> = py.import("pickle")?;
@@ -324,7 +344,7 @@ pub fn buildCallbackSendable(
   };
 
   // -----------------------------------------------------------------------------------------------
-  // todo Описание стадии
+  // Здесь про состояние.
   
   let mut state: PyCallbackState = PyCallbackState::empty();
   state.argCount = argTypes.len() as u8;
@@ -340,10 +360,10 @@ pub fn buildCallbackSendable(
   state.globals[..globalsBytes.len()].copy_from_slice(&globalsBytes);
 
   // -----------------------------------------------------------------------------------------------
-  // todo Тот же? какой тот же? выглядит как оправдание.
-  // Тот же механизм, что у `callback!` внутри: fn-указатель декодера этого
-  // `.so` → смещение относительно `moduleBase`; `Zygote clone` разрешает его по своей базе
-  // того же `.so` и вызывает наш `decodeImpl`.
+  // Указатель на декодер передаётся смещением от `moduleBase`:
+  // у хоста и `Zygote clone` один и тот же `.so`, поэтому `Zygote clone`
+  // восстановит указатель по своей базе этого `.so` и вызовет `pyCallbackDecode`.
+  
   type DecodeFnSignature = fn(u64, u64, &[u8]) -> Result<ErasedCallable, CallError>;
   let decodeFn: DecodeFnSignature = pyCallbackDecode;
   let relativeOffset: usize = relativeOffsetOf(decodeFn as *const () as usize);
@@ -365,10 +385,9 @@ pub fn buildCallbackSendable(
 
 /// Сторона `Zygote clone`: вызывается из `chillffi::ffi::callback::decode`
 /// (`worker.rs`, при `RegisterCallback`) через разрешённый по `moduleBase` `fn`-указатель.
-/// 
-/// Проверяет оба тега — как `decodeImpl` из `callback!` — и собирает
-/// `ErasedCallable` с конкретным `Output`-типом по `returnType`.
-// todo Почему `Output` с большой?
+// todo Удалить этот абзац? выглядит как оправдание + worker ещё которого нет. или перефразировать.
+///
+/// Проверяет оба тега и собирает `ErasedCallable` с конкретным типом результата по `returnType`.
 fn pyCallbackDecode(
   siteTag: u64,
   argsOutputTag: u64,
@@ -376,14 +395,14 @@ fn pyCallbackDecode(
 ) -> Result<ErasedCallable, CallError>
 {
   // -----------------------------------------------------------------------------------------------
-  // todo Описание стадии
+  // Тег: этот декодер разбирает только `payload` с `CallbackSiteTag`.
   
   if siteTag != tagOf(CallbackSiteTag) {
     return Err(CallError::TypeMismatch { tag: siteTag });
   }
 
   // -----------------------------------------------------------------------------------------------
-  // todo Описание стадии
+  // Размер: `bytes` — ровно одно `PyCallbackState`.
   
   if bytes.len() != size_of::<PyCallbackState>()
   {
@@ -397,7 +416,8 @@ fn pyCallbackDecode(
   let state: PyCallbackState = unsafe{ std::ptr::read_unaligned(bytes.as_ptr().cast::<PyCallbackState>()) };
 
   // -----------------------------------------------------------------------------------------------
-  // todo Описание стадии
+  // Типы: коды из состояния → `FfiType`; их тег должен совпасть с `argsOutputTag`
+  // вызова, иначе сигнатура `колбэка` не та, что ждёт вызывающий.
   
   let mut argTypes: Vec<FfiType> = Vec::with_capacity(state.argCount as usize);
   for tag in &state.argTypes[..state.argCount as usize] {
@@ -409,7 +429,8 @@ fn pyCallbackDecode(
   }
 
   // -----------------------------------------------------------------------------------------------
-  // todo Описание стадии
+  // Результат: по `returnType` выбирается конкретный `callPyCallback::<T>`,
+  // и `ErasedCallable` собирается из состояния и этой функции.
   
   Ok(match returnType
   {
@@ -448,8 +469,7 @@ enum CallbackRepr
   None
 }
 
-/// Результат Python → конкретный `Output`-тип (`FfiPrimitive`).
-// todo Почему `Output` с большой?
+/// Результат Python → конкретный тип результата `FfiPrimitive`.
 trait PyCallbackResult: Sized
 {
   fn fromRepr(value: CallbackRepr) -> Result<Self, String>;
@@ -566,7 +586,7 @@ impl PyCallbackResult for FfiPointer
 fn callbackArgToPython(
   py: Python<'_>,
   args: &DynamicList,
-  tag: u8,
+  tag: PayloadTag,
   index: usize
 ) -> Result<Py<PyAny>, String>
 {
@@ -585,32 +605,32 @@ fn callbackArgToPython(
   
   Ok(match tag
   {
-    TagI8 => intArg!(i8),
-    TagI16 => intArg!(i16),
-    TagI32 => intArg!(i32),
-    TagI64 => intArg!(i64),
-    TagIsize => intArg!(isize),
-    TagU8 => intArg!(u8),
-    TagU16 => intArg!(u16),
-    TagU32 => intArg!(u32),
-    TagU64 => intArg!(u64),
-    TagUsize => intArg!(usize),
-    TagF32 =>
+    PayloadTag::I8 => intArg!(i8),
+    PayloadTag::I16 => intArg!(i16),
+    PayloadTag::I32 => intArg!(i32),
+    PayloadTag::I64 => intArg!(i64),
+    PayloadTag::Isize => intArg!(isize),
+    PayloadTag::U8 => intArg!(u8),
+    PayloadTag::U16 => intArg!(u16),
+    PayloadTag::U32 => intArg!(u32),
+    PayloadTag::U64 => intArg!(u64),
+    PayloadTag::Usize => intArg!(usize),
+    PayloadTag::F32 =>
     {
       let v: f32 = args.get::<f32>(index).map_err(|e| format!("callback arg {index}: {e:?}"))?;
       v.into_pyobject(py).map_err(|e| format!("callback arg {index}: {e}"))?.into_any().unbind()
     }
-    TagF64 =>
+    PayloadTag::F64 =>
     {
       let v: f64 = args.get::<f64>(index).map_err(|e| format!("callback arg {index}: {e:?}"))?;
       v.into_pyobject(py).map_err(|e| format!("callback arg {index}: {e}"))?.into_any().unbind()
     }
-    TagBool =>
+    PayloadTag::Bool =>
     {
       let v: bool = args.get::<bool>(index).map_err(|e| format!("callback arg {index}: {e:?}"))?;
       pyo3::types::PyBool::new(py, v).to_owned().into_any().unbind()
     }
-    TagPointer =>
+    PayloadTag::Pointer =>
     {
       let v: FfiPointer = args.get::<FfiPointer>(index).map_err(|e| format!("callback arg {index}: {e:?}"))?;
       v.0.into_pyobject(py).map_err(|e| format!("callback arg {index}: {e}"))?.into_any().unbind()
@@ -729,18 +749,9 @@ fn runCallbackPython(
         }
         Err(err) =>
         {
-          // todo Тут написано `traceback`, но пишется только `{err}` (тип и сообщение), traceback нет?
-          // Исключение питоновского тела: `traceback` в `stderr` `Zygote clone` (виден
-          // на терминале), затем ошибка уходит как `CallbackPanicked` →
-          // `FFIError` на хосте — зеркально панике `closure` в Rust.
-          let stderr: Result<Bound<'_, PyAny>, _> =
-            py.import("sys").and_then(|sys| sys.getattr("stderr"));
-          if let Ok(stderr) = stderr {
-            let _ = stderr.call_method1(
-              "write",
-              (format!("chillffi-py callback python error: {err}\n"),)
-            );
-          }
+          // Исключение Python тела: `traceback` в `stderr` `Zygote clone`
+          // (виден на терминале), затем ошибка уходит как `CallbackPanicked` → `FFIError` на хосте.
+          err.print(py);
           Err(format!("python callback failed: {err}"))
         }
       }
@@ -757,8 +768,7 @@ fn runCallbackPython(
   result?
 }
 
-// todo Почему `Output` с большой?
-/// Типизированный вход для `ErasedCallable::fromStateAndFn` — `Output`-тип
+/// Типизированный вход для `ErasedCallable::fromStateAndFn` — тип результата
 /// фиксируется в `pyCallbackDecode` по `returnType`.
 /// 
 /// Паника ловится `catch_unwind` в трэмполине `chillffi` → `CallbackPanicked` → `FFIError`.
