@@ -40,8 +40,8 @@ def sprintfVariadic() -> None:
     data: bytes = mem.read()
 
   text: str = data[:written].decode("utf-8")
-  assert text == "Hello world 42!", f"unexpected sprintf output: {text!r}"
-  print("ok: sprintf(...) =", repr(text))
+  assert text == "Hello world 42!", f"unexpected `sprintf` output: {text!r}"
+  print("ok: `sprintf(...)` =", repr(text))
 
 # ======================================================================================================================
 

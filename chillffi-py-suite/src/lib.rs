@@ -308,11 +308,11 @@ impl Harness
 
     if python.exists()
     {
-      println!("  venv already exists: {}", venv.display());
+      println!("  `venv` already exists: {}", venv.display());
       return Ok(python);
     }
 
-    println!("  creating venv {}", venv.display());
+    println!("  creating `venv` {}", venv.display());
 
     // Интерпретатор для создания `venv`: можно указать свой.
     let base: String =
@@ -326,7 +326,7 @@ impl Harness
     if !matches!(status, Ok(status) if status.success()) || !python.exists()
     {
       return Err(format!(
-        "failed to create venv via '{base} -m venv {}' - set the interpreter via ChillffiPython",
+        "failed to create `venv` via `{base} -m venv {}` - set the interpreter via `ChillffiPython`",
         venv.display()
       ));
     }
@@ -348,8 +348,8 @@ impl Harness
   /// переиспользовалось — дерево собиралось дважды.
   ///
   /// Профиль: у таргета нет переменной `PROFILE` (это привилегия build-скриптов),
-  /// поэтому ориентируемся на debug-assertions: `dev`/`test` ⟶ профиль "test",
-  /// release ⟶ профиль "release".
+  /// поэтому ориентируемся на debug-assertions: `dev`/`test` ⟶ профиль `test`,
+  /// release ⟶ профиль `release`.
   fn buildModule(&self) -> Result<PathBuf, String>
   {
     let workspace: PathBuf = self.workspaceDir();
@@ -358,7 +358,7 @@ impl Harness
     let cargo: String = env::var("CARGO").unwrap_or_else(|_| "cargo".into());
 
     println!(
-      "  building module (cargo build --lib -p {MainPackage}, profile {})",
+      "  building module (`cargo build --lib -p {MainPackage}`, profile {})",
       if release { "release" } else { "test" }
     );
 
@@ -385,19 +385,19 @@ impl Harness
     let output: std::io::Result<std::process::Output> = command.output();
 
     let Ok(output) = output else {
-      return Err(format!("failed to start nested build ({cargo} build --lib)"));
+      return Err(format!("failed to start nested build (`{cargo} build --lib`)"));
     };
 
     let stdout: String = String::from_utf8_lossy(&output.stdout).into_owned();
     let stderr: String = String::from_utf8_lossy(&output.stderr).trim().to_string();
 
     if !output.status.success() {
-      return Err(format!("failed to build module ({cargo} build --lib): {stderr}"));
+      return Err(format!("failed to build module (`{cargo} build --lib`): {stderr}"));
     }
 
     // Путь к артефакту `cargo` сообщает сам — гадать про раскладку `target-dir` не надо.
     let module: PathBuf = self.artifactFromCargoJson(&stdout)
-      .ok_or_else(|| "cdylib not found in nested build output".to_string())?;
+      .ok_or_else(|| "`cdylib` not found in nested build output".to_string())?;
 
     if !module.exists() {
       return Err(format!("module not found after build: {}", module.display()));
@@ -506,11 +506,11 @@ fn installModule(venvPython: &Path, module: &Path) -> Result<(), String>
     Command::new(venvPython).args(["-c", "import sysconfig; print(sysconfig.get_paths()['purelib'])"]).output();
 
   let Ok(output) = output else {
-    return Err(format!("failed to get site-packages from {}", venvPython.display()));
+    return Err(format!("failed to get `site-packages` from {}", venvPython.display()));
   };
 
   if !output.status.success() {
-    return Err(format!("failed to get site-packages from {}", venvPython.display()));
+    return Err(format!("failed to get `site-packages` from {}", venvPython.display()));
   }
 
   let purelib: PathBuf = PathBuf::from(String::from_utf8_lossy(&output.stdout).trim().to_string());

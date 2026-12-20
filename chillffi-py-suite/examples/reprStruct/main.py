@@ -106,7 +106,7 @@ def writeThenReadStructRoundtrip() -> None:
 
   assert (original.a, original.b) == (readBack.a, readBack.b), \
     f"roundtrip mismatch: {(original.a, original.b)} != {(readBack.a, readBack.b)}"
-  print("ok: writeStruct/readStruct roundtrip ->", (readBack.a, readBack.b))
+  print("ok: `writeStruct`/`readStruct` roundtrip ->", (readBack.a, readBack.b))
 
 # ======================================================================================================================
 
@@ -123,8 +123,8 @@ def readStructBufferTooSmall() -> None:
     except RuntimeError as e:
       refused = str(e)
 
-  assert refused and "readStruct: buffer is" in refused, f"small buffer not rejected: {refused}"
-  print("ok: readStruct into a small buffer ->", refused[:80])
+  assert refused and "`readStruct`: buffer is" in refused, f"small buffer not rejected: {refused}"
+  print("ok: `readStruct` into a small buffer ->", refused[:80])
 
 # ======================================================================================================================
 
