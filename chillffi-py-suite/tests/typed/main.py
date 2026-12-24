@@ -1,17 +1,18 @@
 """
 Здесь тесты явных типов аргументов и результата.
 
-Голые `int`/`float` в `.arg()` конвертируются по значению (`i64`/`u64`/`f64`) — как в RTS
-`tokenToFfiArg` у чисел без явного типа. Явная ширина приходит из своих pyclass-типов
-(`chillffi.I32(-7)` — это `.arg::<i32>()` в Rust) и из `ctypes`-инстансов
-(`ctypes.c_int32(-7)` — то же самое, тип берётся из `_type_`). Классы работают
-и в финализаторе: `.result(chillffi.I32)` = `.result(ctypes.c_int32)` = `.result("i32")`.
-Тип результата всегда объявляется финализатором — из значений аргументов он
-не выводится (короткой записи нет, билдер нельзя вызвать как функцию).
+Голые `int`/`float` в `.arg()` конвертируются по значению (`i64`/`u64`/`f64`).
 
-Механика — та же, что в RTS `bridge.rs`: `FfiArgValue` + typed `pushArg` +
-`callWithResult`, только источник явности другой — класс значения в Python
-вместо `TokenType` в RTS.
+Явная ширина приходит из своих pyclass-типов (`chillffi.I32(-7)`) и из `ctypes`-инстансов
+(`ctypes.c_int32(-7)` — то же самое, тип берётся из `_type_`).
+
+Классы работают и в финализаторе: `.result(chillffi.I32)` = `.result(ctypes.c_int32)` = `.result("i32")`.
+
+Тип результата всегда объявляется финализатором — из значений аргументов он не выводится
+(короткой записи нет, билдер нельзя вызвать как функцию).
+
+Механика: `FfiArgValue` + typed `pushArg` + `dispatch`;
+источник явного типа — класс значения в Python.
 """
 # ======================================================================================================================
 
@@ -30,6 +31,7 @@ from platformData import platformExt # noqa: E402
 # Ширина аргумента: голый `int` уходит `i64`, а C ждёт `int32` — `chillffi.I32` объявляет ширину.
 #
 # `neg32`: `int32`-аргумент и `int32`-результат; `roll8`: `uint8`.
+#
 def typedWidths() -> None:
   with chillffi.Scope() as scope:
     scope.addSearchPath(TypedDir)
@@ -44,7 +46,7 @@ def typedWidths() -> None:
     except RuntimeError as error:
       shortError = str(error)
 
-    # Явный тип аргумента и результата: `.arg::<i32>(7)`, `.result::<i32>()`.
+    # Явный тип аргумента и результата: `.arg(chillffi.I32(7))`, `.result("i32")`.
     typedResult: int = libtyped.neg32.arg(chillffi.I32(7)).result(chillffi.I32)
 
     # `uint8`: `255 + 1 = 0` ровно потому, что аргумент ушёл как `u8`.
@@ -94,14 +96,17 @@ def typedFloatBool() -> None:
 #
 # - `RawString`.
 #
-# `countBytes`/`firstByte`: `(const char*, size_t)` из одного `chillffi.String`.
+# `countBytes`/`firstByte`: один `chillffi.String` — `ptr` + `len`.
+#
 def typedStrings() -> None:
   with chillffi.Scope() as scope:
     scope.addSearchPath(TypedDir)
     libtyped: chillffi.Library = scope.load(platformExt("libtyped"))
 
-    # Как в RTS: `TokenType::String` ⟶ `FfiArgValue::String` ⟶ (ptr, len).
+    # `str` / `chillffi.String` ⟶ `FfiArgValue::String` ⟶ (ptr, len).
+    #
     # `libtyped.countBytes.arg(String("hello world"))` вместо ручных arg(mem).arg(len).
+    #
     length: int = libtyped.countBytes.arg(chillffi.String("hello world")).result(chillffi.Usize)
     first: int = libtyped.firstByte.arg(chillffi.String("abc")).result(chillffi.I8)
 
@@ -194,6 +199,7 @@ def ctypesInterop() -> None:
 # Границы: свои типы проверяют диапазон; `ctypes`-адреса хоста отклоняются.
 #
 # `I8(300)` — ошибка диапазона; `c_void_p`(адрес хоста) — ошибка изоляции.
+#
 def boundaries() -> None:
   with chillffi.Scope() as scope:
     scope.addSearchPath(TypedDir)
@@ -237,6 +243,7 @@ def boundaries() -> None:
 # Опечатки в типе и загрузка модуля.
 #
 # Типы есть, `repr`-ы осмысленные, `.result()` ловит незнакомые токены.
+#
 def moduleSurface() -> None:
   assert chillffi.I32(-7).value == -7 and int(chillffi.U8(255)) == 255
   assert chillffi.F32(2.5).value == 2.5 and chillffi.Bool(True).value is True

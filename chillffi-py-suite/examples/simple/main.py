@@ -1,5 +1,5 @@
 """
-`simple` — зеркало `chillffi/examples/simple/main.rs`.
+Здесь примеры минимального вызова.
 
 Минимальный блок: одна библиотека, один вызов; второй блок — отдельный `Zygote clone`.
 """
@@ -19,8 +19,8 @@ from platformData import LibcPath, LibmPath # noqa: E402
 # Минимальный `ffi!` блок: одна библиотека, один вызов.
 #
 # `sqrt` из `libm`: тип результата объявляет финализатор — как
-# `.result::<f64>()` в Rust-примере: из значений аргументов тип возврата
-# не выводится, короткой записи нет.
+# `.result("f64")`: из значений аргументов тип возврата не выводится.
+#
 def sqrt() -> None:
   with chillffi.Scope() as scope:
     libm: chillffi.Library = scope.load(LibmPath)
@@ -33,12 +33,11 @@ def sqrt() -> None:
 
 # `abs(-5)` — отдельный `with`-блок, то есть отдельный `Zygote clone`.
 #
-# Отличие от Rust-примера: там `abs` грузится из `libm` (там `libm` экспортирует
-# его — macOS `libSystem`). На `glibc` `abs` лежит в `libc.so.6`, а `libm.so.6` его
-# не экспортирует, поэтому здесь грузим `libc`. Тип результата объявляет
-# финализатор (`.result("i32")`), как в Rust-примере `.result::<i32>()`:
-# без явного `i32` отрицательный `-5` читался бы как `4294967291` — старшие биты
-# rax вне `ABI`-контракта.
+# На `glibc` `abs` лежит в `libc.so.6`, а `libm.so.6` его не экспортирует, поэтому грузим `libc`.
+#
+# Тип результата объявляет финализатор (`.result("i32")`): без него отрицательный `-5`
+# читался бы как `4294967291` — старшие биты rax вне `ABI`-контракта.
+#
 def multipleCallsSameScope() -> None:
   with chillffi.Scope() as scope:
     libc: chillffi.Library = scope.load(LibcPath)

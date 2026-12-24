@@ -1,5 +1,5 @@
 """
-`paths` — зеркало `chillffi/examples/paths/main.rs`.
+Здесь примеры резолюции библиотек.
 
 Резолюция библиотек: прямой путь, путь поиска скоупа, глобальный путь поиска
 (общий на процесс — `chillffi.addGlobalSearchPath()`).
@@ -21,9 +21,8 @@ PathsDir: str = os.path.join(TestDir, "paths")
 
 # Путь с '/' — идёт сразу в `dlopen`, `PathResolver` пропускается.
 #
-# В Rust-примере путь относительный (`./examples/paths/libprint`) — работает
-# только из корня репозитория; здесь абсолютный путь из `__file__`, чтобы тест
-# не зависел от текущего каталога.
+# Абсолютный путь из `__file__`, чтобы тест не зависел от текущего каталога.
+#
 def rawPath() -> None:
   rawLibrary: str = os.path.join(PathsDir, platformExt("libprint"))
 
@@ -50,11 +49,12 @@ def scopePath() -> None:
 
 # Глобальный путь поиска — виден во всех блоках, общий на процесс.
 #
-# Rust: `chillffi::pathResolver::addGlobalSearchPath("examples/paths")`;
 # `chillffi.addGlobalSearchPath(dir)` — общий на процесс список каталогов,
-# виден всем скоупам (включая уже созданные и будущие). Резолв выполняет
-# само ядро в `scope.load("имя")`, как в `chillffi`: локальный путь скоупа
-# ⟶ глобальный ⟶ путь как дан.
+# виден всем скоупам (включая уже созданные и будущие).
+# 
+# Резолв выполняет само ядро в `scope.load("имя")`:
+# локальный путь скоупа ⟶ глобальный ⟶ путь как дан.
+#
 def globalPath() -> None:
   chillffi.addGlobalSearchPath(PathsDir)
 

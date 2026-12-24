@@ -1,5 +1,5 @@
 """
-`strings` — зеркало `chillffi/examples/strings/main.rs`.
+Здесь примеры строковых аргументов.
 
 Три вида строковых аргументов:
 - `String` (`ptr`+`len`);
@@ -19,45 +19,31 @@ from platformData import LibcPath # noqa: E402
 
 # ======================================================================================================================
 
-# `String`/`&str` ⟶ указатель + длина.
-#
-# Rust: `libc.call("strnlen").arg("hello world").result()` — `&str` распадался
-# на два C-аргумента (`ptr`+`len`), что и есть сигнатура `strnlen(s, len)`.
-#
-# В Python голый `str` маппится в `String` — тот же `ptr`+`len`: один питоновский
-# аргумент, `Zygote clone` разворачивает его в два C-аргумента; обёрток не нужно.
+# Голый `str` маппится в `String` (`ptr`+`len`), что и есть сигнатура `strnlen(s, len)`:
+# один питоновский аргумент, `Zygote clone` разворачивает его в два C-аргумента.
 def string() -> None:
   with chillffi.Scope() as scope:
     libc: chillffi.Library = scope.load(LibcPath)
     result: int = libc.strnlen.arg("hello world").result("usize")
 
   assert result == 11, f"`strnlen` != 11 ({result})"
-  print('ok: `strnlen("hello world")` =', result, " (ptr + len: one argument = 2 C arguments, like `&str` in Rust)")
+  print('ok: `strnlen("hello world")` =', result, " (one argument = 2 C arguments: `ptr` + `len`)")
 
 # ======================================================================================================================
 
-# `CString`/`&CStr` ⟶ один `\0`-терминированный указатель.
-#
-# Rust: `libc.call("strlen").arg(c"chillffi").result()` — литерал `c"..."`
-# это `&CStr` ⟶ `Value::CString`. В Python явный аналог литерала —
-# `chillffi.CString(...)`; голый `str` — это `String` (`ptr`+`len`), у `strlen`
-# из-за него были бы два лишних C-аргумента.
+# `chillffi.CString(...)`: голый `str` — это `String` (`ptr`+`len`),
+# а `strlen` принимает один указатель.
 def cString() -> None:
   with chillffi.Scope() as scope:
     libc: chillffi.Library = scope.load(LibcPath)
     result: int = libc.strlen.arg(chillffi.CString("chillffi")).result("usize")
 
   assert result == 8, f"`strlen` != 8 ({result})"
-  print('ok: `strlen(chillffi.CString("chillffi"))` =', result, " (1 C argument: pointer, like `c\"...\"` in Rust)")
+  print('ok: `strlen(chillffi.CString("chillffi"))` =', result, " (1 C argument: pointer)")
 
 # ======================================================================================================================
 
-# `Vec<u8>`/`&[u8]` ⟶ сырой указатель.
-#
-# Rust: `libc.call("atoi").arg(b"12345\\0").result()` — `Vec<u8>` это один
-# C-аргумент (указатель на байты), без авто-`NUL` и без длины.
-#
-# В Python `bytes` ⟶ `RawString` — ровно тот же смысл.
+# `bytes` ⟶ `RawString`: один C-аргумент (указатель на байты), без авто-`NUL` и без длины.
 def rawString() -> None:
   with chillffi.Scope() as scope:
     libc: chillffi.Library = scope.load(LibcPath)

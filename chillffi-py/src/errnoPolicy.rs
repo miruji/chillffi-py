@@ -3,9 +3,9 @@
 //!
 //! Приоритет уровней:
 //! 
-//! - Per-call (`.errno()`/`.noErrno()`, `library.rs`) >
+//! - Per-call (`.errno()`/`.noErrno()`) >
 //! 
-//! - `scope` (`scope.setReadErrno()`, `scope.rs`) >
+//! - `scope` (`scope.setReadErrno()`) >
 //! 
 //! - Глобальный дефолт (этот файл).
 //! 
@@ -18,8 +18,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 /// `chillffi.setGlobalReadErrno(True)` не включит.
 static GlobalReadErrno: AtomicBool = AtomicBool::new(false);
 
-/// Чтение глобального уровня для резолва политики (`PyCall::finish`) —
-/// аналог `globalReadErrno()` ядра.
+/// Чтение глобального уровня для резолва политики (`PyCall::finish`).
 pub fn globalReadErrno() -> bool
 {
   GlobalReadErrno.load(Ordering::Relaxed)

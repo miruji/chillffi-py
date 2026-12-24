@@ -1,10 +1,11 @@
 """
-`byValueStruct` — зеркало `chillffi/examples/byValueStruct/main.rs`.
+Здесь примеры структур по значению.
 
 Структуры по значению: передача и возврат C-структур без out-параметра.
-Поля строятся из явных типов (`chillffi.I32(10)` — как `Arg::from(10i32)`
-в Rust: голый `int` ушёл бы как `i64` и сломал ABI-классификацию), раскладку
-транзитного буфера делает `Zygote clone` (`structLayout` + `libffi ABI`).
+
+Поля строятся из явных типов (`chillffi.I32(10)`: голый `int` ушёл бы как `i64`
+и сломал ABI-классификацию), раскладку транзитного буфера делает `Zygote clone`
+(`structLayout` + `libffi ABI`).
 
 Возврат — `.resultStruct([...])`: форма возвращаемого буфера объявлена вызывающим,
 чтение — `out.get(i)` / `out.getStruct(0)` для вложенного.
@@ -26,8 +27,8 @@ ByValueDir: str = os.path.join(TestDir, "byValueStruct")
 
 # Маленькая структура, передаваемая по значению (обычно в регистрах).
 #
-# Rust: `StructValue::new([Arg::from(10i32), Arg::from(32i32)])` ⟶ `pointSum(Point)`
-# с `struct Point { int32_t x; int32_t y; }`.
+# `pointSum(Point)`: `struct Point { int32_t x; int32_t y; }`.
+#
 def pointSum() -> None:
   with chillffi.Scope() as scope:
     scope.addSearchPath(ByValueDir)
@@ -45,9 +46,10 @@ def pointSum() -> None:
 
 # Структура, возвращаемая по значению.
 #
-# Rust: `.resultStruct(&[Type::I32, Type::I32])` ⟶ `StructValue`;
+# `.resultStruct([...])` ⟶ `StructValue`.
 #
 # C: `pointTranslate(Point, dx, dy) ⟶ Point`.
+#
 def pointTranslate() -> None:
   with chillffi.Scope() as scope:
     scope.addSearchPath(ByValueDir)
@@ -73,8 +75,9 @@ def pointTranslate() -> None:
 
 # Структура больше `16` байт.
 #
-# Rust: `struct Big { double a, b, c; int32_t tag; }` — уходит через
-# память/стек, классификацию `ABI` делает `libffi`.
+# `struct Big { double a, b, c; int32_t tag; }` уходит через память/стек,
+# классификацию `ABI` делает `libffi`.
+#
 def bigStruct() -> None:
   with chillffi.Scope() as scope:
     scope.addSearchPath(ByValueDir)
@@ -113,9 +116,9 @@ def bigStruct() -> None:
 
 # Вложенная структура.
 #
-# Rust: `Type::structure([Type::I32, Type::I32])` — вложенная структура:
-# в аргументе — вложенный `chillffi.StructValue`, в форме возврата —
-# `chillffi.Structure([...])`, чтение — `out.getStruct(0)`.
+# Вложенная структура: в аргументе — вложенный `chillffi.StructValue`,
+# в форме возврата — `chillffi.Structure([...])`, чтение — `out.getStruct(0)`.
+#
 def nestedStruct() -> None:
   with chillffi.Scope() as scope:
     scope.addSearchPath(ByValueDir)
@@ -134,7 +137,7 @@ def nestedStruct() -> None:
       chillffi.F32(1.5),
     ])
 
-    # Форма возврата зеркалит C-определение, включая вложенный `Point`.
+    # Форма возврата соответствует C-определению, включая вложенный `Point`.
     out: chillffi.StructValue = (
       lib.nestedDouble
       .arg(nested2)

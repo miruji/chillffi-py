@@ -21,7 +21,7 @@ use pyo3::prelude::*;
 use pyo3::types::PyAny;
 // =================================================================================================
 
-/// Результат вызова в Rust-представлении; в Python конвертируется после `detach`.
+/// Результат вызова до конвертации; в Python конвертируется после `detach`.
 #[derive(Debug)]
 pub enum RetVal
 {
@@ -33,7 +33,7 @@ pub enum RetVal
 }
 
 /// `RetVal` ⟶ Python: `int`/`float`/`bool`/`None`.
-pub fn retValToPython(py: Python<'_>, outcome: Result<RetVal, FFIError>) -> PyResult<Py<PyAny>>
+pub fn retValToPython(py: Python<'_>, outcome: Result<RetVal, FFIError>) -> PyResult< Py<PyAny> >
 {
   match outcome
   {

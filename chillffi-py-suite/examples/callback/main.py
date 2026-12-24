@@ -1,21 +1,18 @@
 """
-`callback` — зеркало `chillffi/examples/callback/main.rs`.
-
-`callback!` в Rust переправляет `closure` в `Zygote clone` бит-копией состояния.
+Здесь примеры `callback`.
 
 Python тело бит-копией переправить нельзя (`PyObject` живёт в куче хоста), поэтому оно
-едет `маршаленным` кодом + `pickled`-окружением и исполняется тем же интерпретатором, что поднял `Main zygote`:
-`Main zygote` — это `python -I -c "...ctypes.CDLL(этот .so).chillffiRunZygote(...)"`,
+едет `маршаленным` кодом + `pickled`-окружением и исполняется тем же интерпретатором,
+что поднял `Main zygote`: это `python -I -c "...ctypes.CDLL(этот .so).chillffiRunZygote(...)"`,
 `ctypes` отпустил `GIL` на время `chillffiRunZygote`, и трэмполин возвращает его `PyGILState_Ensure`-ом.
 
 Всё остальное — механика `chillffi`: `scope.callback(...)` строит `Sendable`
-со статическим декодером этого `.so` (у хоста и `Zygote clone` один файл —
-`moduleBase() + offset` из `callback/addressing.rs`), `Zygote clone` декодирует его при
-`RegisterCallback` и оборачивает в `libffi-closure`. C-код (`qsort`) зовёт
-code `pointer`, тело исполняется в `Zygote clone` — там же, где данные, поэтому
-указатели в аргументах валидны и разыменовываются честно (`ctypes`).
+со статическим декодером этого `.so` (у хоста и `Zygote clone` один файл),
+`Zygote clone` декодирует его при `RegisterCallback` и оборачивает в `libffi-closure`.
+C-код (`qsort`) зовёт code `pointer`, тело исполняется в `Zygote clone` — там же,
+где данные, поэтому указатели в аргументах валидны и разыменовываются честно (`ctypes`).
 
-Семантика захватов — питоновский аналог `captures строго Copy`:
+Семантика захватов:
 
 - Default-args (`pickle`) и picklable глобальные имена уровня модуля
   (снимок `co_names` ∩ `__globals__` при регистрации);
@@ -23,12 +20,11 @@ code `pointer`, тело исполняется в `Zygote clone` — там ж�
 - `Free`-переменные (замыкания с ячейками) — не поддержаны;
 
 - Снимок фиксируется при регистрации: изменение глобала на хосте после
-  регистрации тело не видит (Copy-семантика, как у бит-копии в Rust);
+  регистрации тело не видит;
   
 - Тело не должно звать `chillffi` — оно выполняется внутри C-вызова;
 
-- Исключение Python ⟶ `traceback` в `stderr` `Zygote clone` ⟶ `RuntimeError` на хосте
-  (зеркально панике `closure`, `CallbackPanicked`).
+- Исключение Python ⟶ `traceback` в `stderr` `Zygote clone` ⟶ `RuntimeError` на хосте.
 """
 # ======================================================================================================================
 
@@ -46,7 +42,7 @@ Data: bytes = struct.pack("5i", 3, 1, 4, 1, 5)
 
 # ======================================================================================================================
 
-# Компаратор без захватов — зеркало `noCaptures()` из `chillffi`.
+# Компаратор без захватов.
 def noCaptures() -> None:
   with chillffi.Scope() as scope:
     libc: chillffi.Library = scope.load(LibcPath)
@@ -78,9 +74,7 @@ def flip() -> None:
   global Descending
   Descending = False
 
-# Захваты глобальных имён — зеркало `multipleCapturedVariables()`
-# из `chillffi` (там `closure` захватывает `i32` и `bool`; здесь —
-# `picklable` глобальные имена).
+# Захваты `picklable` глобальных имён.
 def multipleCapturedVariables() -> None:
   global Descending
   with chillffi.Scope() as scope:
@@ -127,8 +121,8 @@ def multipleCapturedVariables() -> None:
 
 # ======================================================================================================================
 
-# Исключение в теле не роняет `Zygote clone`: traceback в stderr `Zygote clone`, `RuntimeError`
-# на хосте, следующий вызов работает (как после паники `closure` в Rust).
+# Исключение в теле не роняет `Zygote clone`: traceback в stderr `Zygote clone`,
+# `RuntimeError` на хосте, следующий вызов работает.
 def errors() -> None:
   with chillffi.Scope() as scope:
     libc: chillffi.Library = scope.load(LibcPath)

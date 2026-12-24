@@ -1,10 +1,7 @@
 """
-Платформенные данные для тестов chillffi-py — зеркало chillffi/examples/platform/mod.rs.
+Здесь платформенные данные для тестов `chillffi-py`.
 
-Rust-версия лежит в `examples/platform/mod.rs` (общий каталог примеров и тестов).
-Здесь то же самое, но на питоне.
-
-Важно про имя файла: каталог называется `platform` (как в `chillffi`), а модуль —
+Важно про имя файла: каталог называется `platform`, а модуль —
 `platformData`, а не `platform`: иначе `import platform` перекрыл бы стандартный
 модуль питона `platform` (его импортирует половина экосистемы). Поэтому
 `tests/platform` кладётся в `sys.path` и импортируется как `platformData`.
@@ -23,7 +20,7 @@ import sys
 
 # ======================================================================================================================
 
-# Rust-макрос `platformExt!("libX")` ⟶ `libX.so` / `libX.dylib` / `libX.dll`.
+# `platformExt("libX")` ⟶ `libX.so` / `libX.dylib` / `libX.dll`.
 def platformExt(name):
   if sys.platform == "darwin":
     return name + ".dylib"
@@ -160,7 +157,7 @@ elif sys.platform in ("win32", "cygwin"):
 else:
   raise RuntimeError(f"`chillffi-py` tests: unsupported platform `{sys.platform}`.")
 
-# Константы наружу — как `use crate::platform::...` в Rust-примерах.
+# Константы наружу.
 IsWindows = Current.IsWindows
 
 LibcPath = Current.LibcPath

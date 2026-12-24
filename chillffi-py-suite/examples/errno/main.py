@@ -1,5 +1,5 @@
 """
-`errno` — зеркало `chillffi/examples/errno/main.rs`.
+Здесь примеры захвата `errno`.
 
 Захват `errno`: на уровне вызова, скоупа и глобально (`chillffi.setGlobalReadErrno()`).
 Приоритет: `вызов` > `скоуп` > `глобальный`.
@@ -47,7 +47,7 @@ def callErrno() -> None:
 
 # Короткой записи `liberrno.failWithErrno(9)` больше нет: тип результата
 # C-функции не выводится из значений аргументов, вызов билдера как функции —
-# ошибка с подсказкой (см. `library.rs`); явный тип + захват `errno` даёт
+# ошибка с подсказкой; явный тип + захват `errno` даёт
 # честные `-1` и `errno=9`.
 def callErrnoDirectCall() -> None:
   with chillffi.Scope() as scope:
@@ -81,9 +81,7 @@ def callErrnoDirectCall() -> None:
 # `.setReadErrno(true)` на скоупе — каждый вызов в блоке захватывает `errno`,
 # пока вызов не перебил флаг сам.
 # 
-# Rust: `scope.setReadErrno(true)` + `Scope::lastErrno()`.
-# 
-# Приоритет политики — как в `chillffi` (`resolveReadErrno`):
+# Приоритет политики:
 #
 # - Per-call (`.errno()`/`.noErrno()`) >
 #
@@ -127,12 +125,11 @@ def scopeErrno() -> None:
 
 # Глобальный `setGlobalReadErrno(true)` — нижний уровень политики.
 #
-# Rust: `chillffi::errnoPolicy::setGlobalReadErrno(true)`;
-# `chillffi.setGlobalReadErrno(enabled)` — глобальный дефолт, настройка
-# процесса (как в ядре).
+# `chillffi.setGlobalReadErrno(enabled)` — глобальный дефолт, настройка процесса.
 # 
 # Голый вызов — без `.errno()`/`.noErrno()` и скоупа без `.setReadErrno()` —
 # наследует его; оба верхних уровня перебивают глобальный в обе стороны.
+#
 def globalErrno() -> None:
   # Дефолт выключен: вызов без переопределений `errno` не захватывает.
   with chillffi.Scope() as scope:
@@ -228,9 +225,11 @@ def globalErrno() -> None:
 # ======================================================================================================================
 
 # Windows: тот же `.errno()` захватывает `GetLastError` ⟶ `scope.lastOsError()`.
+#
 # На Unix метода нет — функция не вызывается.
 #
-# Rust: `Scope::lastOsError()` (канал `GetLastError`, только Windows).
+# `scope.lastOsError()`: канал `GetLastError`, только Windows.
+#
 def callOsError() -> None:
   with chillffi.Scope() as scope:
     scope.addSearchPath(ErrnoDir)

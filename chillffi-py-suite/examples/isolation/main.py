@@ -1,5 +1,5 @@
 """
-`isolation` — зеркало `chillffi/examples/isolation/main.rs`.
+Здесь примеры изоляции крашей.
 
 Изоляция крашей: краш внутри `Zygote clone` не должен ронять главный процесс.
 """
@@ -47,8 +47,8 @@ def abortIsContained() -> None:
 # ======================================================================================================================
 
 # После двух упавших `Zygote clone` обычный блок `with` всё ещё работает:
-# новый `with`-блок = новый `Zygote clone`, упавший `Zygote clone` из прошлого блока не тянет
-# за собой остальное (в Rust это отдельный `ffi!`-блок).
+# новый `with`-блок = новый `Zygote clone`, упавший `Zygote clone` из прошлого
+# блока не тянет за собой остальное.
 def runtimeSurvivesAfterCrash() -> None:
   with chillffi.Scope() as scope:
     libm: chillffi.Library = scope.load(LibmPath)
